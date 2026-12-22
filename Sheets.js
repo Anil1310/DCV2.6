@@ -478,7 +478,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs, onlyT
       data.attendanceRecords.forEach(function(r) {
         if (!r || !r.date) return;
         const markedBy = String(r.markedBy || r.marked_by || '');
-        if (isWiped && markedBy === '[DEMO] Seed data') return;
+        if (markedBy === '[DEMO] Seed data') return;
         const dateStr = normalizeAttendanceDate_(r.date);
         const batchId = String(r.batchId || r.batch_id || '');
         const studentId = String(r.studentId || r.student_id || '');
@@ -516,7 +516,6 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs, onlyT
         }
       } catch (ae) {}
     } else {
-      ensureAttendanceDummySeeds_(attendanceSheet);
       formatAndTrimSheet(attendanceSheet, ATTENDANCE_HEADERS.length, attendanceSheet.getLastRow(), '#4f46e5');
     }
     formatAttendanceTimestampColumn_(attendanceSheet);
@@ -685,7 +684,7 @@ function apiSyncChangedTablesToSheets(tables) {
       (sbData.attendanceRecords || []).forEach(function (r) {
         if (!r || !r.date) return;
         const markedBy = String(r.markedBy || r.marked_by || '');
-        if (isWiped && markedBy === '[DEMO] Seed data') return;
+        if (markedBy === '[DEMO] Seed data') return;
         const dateStr = normalizeAttendanceDate_(r.date);
         const batchId = String(r.batchId || r.batch_id || '');
         const studentId = String(r.studentId || r.student_id || '');

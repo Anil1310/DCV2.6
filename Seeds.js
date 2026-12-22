@@ -329,6 +329,8 @@ function isDummyDataWiped_() {
  * genuine attendance records untouched.
  */
 function ensureAttendanceDummySeeds_(sheet) {
+  // Disabled: never auto-insert [DEMO] Seed data rows into live attendance sheets.
+  return;
   if (!sheet || typeof getDefaultAttendanceDummySeeds_ !== 'function') return;
   if (isDummyDataWiped_()) return;
   const columnCount = 6;

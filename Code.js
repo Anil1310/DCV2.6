@@ -1682,11 +1682,6 @@ function getAttendanceSheet_(students) {
       }
     }
   }
-  try {
-    ensureAttendanceDummySeeds_(sheet);
-  } catch (seedErr) {
-    Logger.log('Attendance sheet seed check notice: ' + seedErr.toString());
-  }
   return sheet;
 }
 
