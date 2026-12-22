@@ -3331,17 +3331,24 @@ window.DIVINE_PAGE_BACKENDS = {
             }
         };
 
-        // 1. If running in Apps Script environment:
-        if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.apiGetMonthlyAttendance === 'function') {
-            google.script.run
-                .withSuccessHandler(handleResult)
-                .withFailureHandler(handleFailure)
-                .apiGetMonthlyAttendance(month, state.currentRole === 'teacher' ? state.activeTeacherId : '');
-            return;
-        }
+        const replaceWithRecords = function (newRecords) {
+            if (!Array.isArray(newRecords)) return;
+            const cleanMap = new Map();
+            newRecords.forEach(function (r) {
+                if (r && String(r.markedBy || r.marked_by || '') !== '[DEMO] Seed data') {
+                    const k = (r.date || '') + '_' + (r.studentId || r.student_id || '');
+                    if (k !== '_') cleanMap.set(k, r);
+                }
+            });
+            state.attendanceRecords = Array.from(cleanMap.values());
+            if (typeof saveStateLocally === 'function') saveStateLocally(false, false);
+        };
 
-        // 2. If running standalone / GitHub Pages, load directly from Supabase REST API:
-        if (typeof supabaseLoadTable === 'function') {
+        const loadFromSupabaseDirect = function (onErrFallback) {
+            if (typeof supabaseLoadTable !== 'function') {
+                if (typeof onErrFallback === 'function') onErrFallback();
+                return;
+            }
             supabaseLoadTable('attendance', 'attendance_register')
                 .then(function (rawData) {
                     if (Array.isArray(rawData)) {
@@ -3351,7 +3358,7 @@ window.DIVINE_PAGE_BACKENDS = {
                         const transformed = rawData.map(function (row) {
                             return typeof supabaseRowToAppFormat === 'function' ? supabaseRowToAppFormat(row, config) : row;
                         });
-                        mergeRecords(transformed);
+                        replaceWithRecords(transformed);
                         if (state.activeTab === 'attendance') {
                             if (typeof renderMainContentPreservingScroll === 'function') renderMainContentPreservingScroll();
                             else renderMainContent();
@@ -3359,8 +3366,36 @@ window.DIVINE_PAGE_BACKENDS = {
                         if (typeof onSuccess === 'function') onSuccess({ success: true, records: transformed });
                     }
                 })
-                .catch(handleFailure);
+                .catch(function (err) {
+                    console.warn('Supabase attendance load notice:', err);
+                    if (typeof onErrFallback === 'function') onErrFallback(err);
+                });
+        };
+
+        // 1. Always load directly from Supabase when Supabase Database is enabled (source of truth)
+        if (state.settings && state.settings.supabaseEnabled === true && typeof supabaseLoadTable === 'function') {
+            loadFromSupabaseDirect(function () {
+                if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.apiGetMonthlyAttendance === 'function') {
+                    google.script.run
+                        .withSuccessHandler(handleResult)
+                        .withFailureHandler(handleFailure)
+                        .apiGetMonthlyAttendance(month, state.currentRole === 'teacher' ? state.activeTeacherId : '');
+                }
+            });
+            return;
         }
+
+        // 2. Otherwise, if running in Apps Script environment, read from Apps Script backend:
+        if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.apiGetMonthlyAttendance === 'function') {
+            google.script.run
+                .withSuccessHandler(handleResult)
+                .withFailureHandler(handleFailure)
+                .apiGetMonthlyAttendance(month, state.currentRole === 'teacher' ? state.activeTeacherId : '');
+            return;
+        }
+
+        // 3. Standalone fallback via Supabase REST API:
+        loadFromSupabaseDirect(handleFailure);
     }
 
     function syncAttendanceFromDatabase() {
