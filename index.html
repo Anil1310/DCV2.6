@@ -1617,6 +1617,32 @@ window.DIVINE_PAGE_BACKENDS = {
         return 'DIVINE_SUPABASE_SYNC_SNAPSHOT_' + supabaseStableFingerprint(getSupabaseApiUrl());
     }
 
+    const SUPABASE_SYNC_COLLECTIONS = [
+        { stateKey: 'batches', table: 'batches', altTable: 'batches_roster', idCol: 'id', altIdCol: 'batch_id' },
+        { stateKey: 'students', table: 'students', altTable: 'students_master', idCol: 'id', altIdCol: 'roll_no' },
+        { stateKey: 'teachers', table: 'teachers', altTable: 'teachers_roster', idCol: 'id', altIdCol: 'teacher_id' },
+        { stateKey: 'materials', table: 'materials', altTable: 'materials_repository', idCol: 'id', altIdCol: 'material_id' },
+        { stateKey: 'offlineTests', table: 'offline_tests', altTable: 'offline_test_marks', idCol: 'id', altIdCol: 'test_id' },
+        { stateKey: 'gallery', table: 'gallery', altTable: 'gallery_banners', idCol: 'id', altIdCol: 'banner_id' },
+        { stateKey: 'externalLinks', table: 'external_links', altTable: 'external_links_hub', idCol: 'id', altIdCol: 'link_id' },
+        { stateKey: 'feedbacks', table: 'feedbacks', altTable: 'feedback_responses', idCol: 'id', altIdCol: 'row_id' },
+        { stateKey: 'notifications', table: 'notifications', idCol: 'id' },
+        { stateKey: 'attendanceRecords', table: 'attendance', altTable: 'attendance_register', idCol: 'id' }
+    ];
+
+    function getSupabaseRecordId(record, stateKey) {
+        if (!record || typeof record !== 'object') return '';
+        if (stateKey === 'students') return String(record.id || record.roll || '');
+        if (stateKey === 'attendanceRecords') {
+            if (record.id != null && String(record.id) !== '') return String(record.id);
+            const date = String(record.date || '');
+            const batchId = String(record.batchId || record.batch_id || '');
+            const studentId = String(record.studentId || record.student_id || '');
+            return (date && batchId && studentId) ? (date + '_' + batchId + '_' + studentId) : '';
+        }
+        return record.id != null ? String(record.id) : '';
+    }
+
     function getChangedSupabaseTables(prevSnapshot) {
         if (!prevSnapshot || typeof prevSnapshot !== 'object') {
             return [];
