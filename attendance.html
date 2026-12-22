@@ -224,10 +224,10 @@
                         </div>
                         <div class="grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm">
                             <label class="text-[11px] font-semibold text-indigo-100">Month
-                                <input id="attendance-month" type="month" value="${escapeAttr(state.attendanceMonth)}" onchange="changeAttendanceMonth(this.value)" class="mt-1.5 block w-full rounded-xl border border-white/60 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 shadow-sm">
+                                <input id="attendance-month" type="month" max="${escapeAttr(today.slice(0, 7))}" value="${escapeAttr(state.attendanceMonth)}" onchange="changeAttendanceMonth(this.value)" class="mt-1.5 block w-full rounded-xl border border-white/60 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 shadow-sm">
                             </label>
                             <label class="text-[11px] font-semibold text-indigo-100">Class date
-                                <input id="attendance-date" type="date" value="${escapeAttr(state.attendanceDate)}" onchange="changeAttendanceDate(this.value)" class="mt-1.5 block w-full rounded-xl border border-white/60 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 shadow-sm">
+                                <input id="attendance-date" type="date" max="${escapeAttr(today)}" value="${escapeAttr(state.attendanceDate)}" onchange="changeAttendanceDate(this.value)" class="mt-1.5 block w-full rounded-xl border border-white/60 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 shadow-sm">
                             </label>
                         </div>
                     </div>
@@ -307,16 +307,35 @@
         `;
     }
 
+    function getAttendanceTodayIso() {
+        const now = new Date();
+        return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+    }
+
     function changeAttendanceMonth(month) {
         if (!/^\d{4}-\d{2}$/.test(month)) return;
+        const today = getAttendanceTodayIso();
+        const maxMonth = today.slice(0, 7);
+        if (month > maxMonth) {
+            showToast('Future months are locked. Showing the current month.', 'warning');
+            month = maxMonth;
+        }
         state.attendanceMonth = month;
-        state.attendanceDate = month + '-01';
+        state.attendanceDate = month === maxMonth ? today : (month + '-01');
         state.attendanceLoadedMonth = '';
         renderMainContent();
     }
 
     function changeAttendanceDate(date) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+        const today = getAttendanceTodayIso();
+        if (date > today) {
+            showToast('Future dates are locked. You cannot mark attendance ahead of today.', 'warning');
+            state.attendanceDate = today;
+            state.attendanceMonth = today.slice(0, 7);
+            renderMainContent();
+            return;
+        }
         state.attendanceDate = date;
         if (state.attendanceMonth !== date.slice(0, 7)) {
             state.attendanceMonth = date.slice(0, 7);
@@ -550,6 +569,10 @@
             showToast('Only Admins and Teachers can save attendance.', 'error');
             return;
         }
+        if (state.attendanceDate && state.attendanceDate > getAttendanceTodayIso()) {
+            showToast('Future dates are locked. You cannot save attendance for a future date.', 'error');
+            return;
+        }
         const selects = getAttendanceSelects(studentId);
         const saveButtons = getAttendanceSaveButtons(studentId);
         const editButtons = getAttendanceEditButtons(studentId);
@@ -614,6 +637,10 @@
     function saveDailyAttendance() {
         if (state.currentRole !== 'admin' && state.currentRole !== 'developer' && state.currentRole !== 'teacher') {
             showToast('Only Admins and Teachers can save attendance.', 'error');
+            return;
+        }
+        if (state.attendanceDate && state.attendanceDate > getAttendanceTodayIso()) {
+            showToast('Future dates are locked. You cannot save attendance for a future date.', 'error');
             return;
         }
         const saveButton = document.querySelector('button[onclick="saveDailyAttendance()"]');

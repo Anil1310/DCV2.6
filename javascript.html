@@ -2428,8 +2428,10 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Lead Teacher *</label>
-                            <select id="batch-teacher" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 bg-white">
-                                ${state.teachers.map(t => `<option value="${t.name}">${t.name}</option>`).join('')}
+                            <select id="batch-teacher" required class="relative z-10 w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 bg-white text-slate-900 cursor-pointer">
+                                ${((state.teachers || []).filter(t => t && String(t.status || 'Active').toLowerCase() !== 'inactive').length
+                                    ? (state.teachers || []).filter(t => t && String(t.status || 'Active').toLowerCase() !== 'inactive').map(t => `<option value="${escapeAttr(t.name)}">${escapeHtml(t.name)}</option>`).join('')
+                                    : '<option value="Faculty Mentor">Faculty Mentor</option>')}
                             </select>
                         </div>
                     </div>
@@ -2844,12 +2846,26 @@
             showToast('Only Admin can remove students from batches.', 'error');
             return;
         }
-        const batch = state.batches.find(b => b.id === batchId);
-        const stu = state.students.find(s => s.id === studentId);
+        const batch = (state.batches || []).find(b => String(b.id) === String(batchId));
+        const stu = (state.students || []).find(s => String(s.id) === String(studentId) || String(s.roll) === String(studentId));
         if (batch) {
-            batch.studentIds = (batch.studentIds || []).filter(id => id !== studentId);
+            const matchIds = new Set([String(studentId)]);
+            if (stu) {
+                if (stu.id != null) matchIds.add(String(stu.id));
+                if (stu.roll != null) matchIds.add(String(stu.roll));
+            }
+            const currentIds = Array.isArray(batch.studentIds) ? batch.studentIds : (Array.isArray(batch.student_ids) ? batch.student_ids : []);
+            const updatedIds = currentIds.filter(id => !matchIds.has(String(id)));
+            batch.studentIds = updatedIds;
+            batch.student_ids = updatedIds;
+        }
+        if (stu && String(stu.batchId || '') === String(batchId)) {
+            stu.batchId = '';
         }
         saveStateLocally();
+        if (typeof syncPendingDataToSupabase === 'function') {
+            syncPendingDataToSupabase().catch(function () {});
+        }
         closeModal();
         renderMainContent();
         showToast(`Removed ${stu ? stu.name : 'Student'} from ${batch ? batch.name : 'Batch'}`, 'info');
@@ -4045,7 +4061,7 @@
         const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
         const receiptHtml = `
-                <div class="p-5 sm:p-8 bg-white border border-slate-300 rounded-2xl w-full max-w-2xl mx-auto text-slate-900 font-sans shadow-lg" style="width:100%;max-width:720px;box-sizing:border-box;margin:0 auto">
+                <div id="fee-receipt-card" class="p-5 sm:p-8 bg-white border border-slate-300 rounded-2xl w-full max-w-2xl mx-auto text-slate-900 font-sans shadow-lg" style="width:100%;max-width:720px;box-sizing:border-box;margin:0 auto">
                     <div class="text-center pb-4 border-b border-slate-200" style="display:flex;flex-direction:column;align-items:center;width:100%;box-sizing:border-box">
                         <div class="w-12 h-12 rounded-2xl bg-white p-1 border border-slate-200 mx-auto mb-2 shadow-xs">
                             <img id="fee-receipt-logo" alt="Divine Classes coaching logo" class="w-full h-full object-contain" decoding="async" style="display:block">
@@ -4104,7 +4120,7 @@
                         </div>
                     </div>
                     <div class="mt-6 flex justify-center gap-2 no-print">
-                        <button onclick="window.print()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700">
+                        <button onclick="printFeeReceiptFromModal()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700">
                             <i class="fa-solid fa-print mr-1.5"></i> Print Receipt
                         </button>
                         <button onclick="closeModal()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-200">
@@ -4118,34 +4134,43 @@
         if (receiptLogo) receiptLogo.src = COACHING_LOGO_BASE64;
     }
 
-    function exportFeesToCSV() {
-        const headers = ['Roll No', 'Student Name', 'Parent Name', 'Phone', 'Total Fees Paid', 'Monthly Fee', 'Fee Due Date', 'Status', 'Last Reminder'];
-        const activeStudents = (state.students || []).filter(s => s.status !== 'Inactive');
-        const todayIso = localTodayIso();
-        const rows = activeStudents.map(s => {
-            const isDue = !s.dueDate || (s.dueDate !== 'Paid' && s.dueDate <= todayIso);
-            return [
-                s.roll,
-                `"${s.name}"`,
-                `"${s.parentName}"`,
-                `"${s.phone}"`,
-                Number(s.paidFee) || 0,
-                Number(s.monthlyFee) || 1000,
-                `"${s.dueDate || 'Paid'}"`,
-                isDue ? 'Due' : 'Up to date',
-                `"${s.lastReminder || 'Never'}"`
-            ];
-        });
+    function csvEscapeCell(value) {
+        const str = value == null ? '' : String(value);
+        return `"${str.replace(/"/g, '""')}"`;
+    }
 
-        const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement('a');
-        link.setAttribute('href', encodedUri);
-        link.setAttribute('download', `Divine_Classes_Fee_Report_${new Date().toISOString().slice(0, 10)}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        showToast('Fee Ledger exported to CSV successfully!', 'success');
+    function exportFeesToCSV() {
+        try {
+            const headers = ['Roll No', 'Student Name', 'Parent Name', 'Phone', 'Total Fees Paid', 'Monthly Fee', 'Fee Due Date', 'Status', 'Last Reminder'];
+            const activeStudents = (state.students || []).filter(s => s && String(s.status || 'Active').toLowerCase() !== 'inactive');
+            if (!activeStudents.length) {
+                showToast('No active students found to export.', 'warning');
+                return;
+            }
+            const todayIso = localTodayIso();
+            const rows = activeStudents.map(s => {
+                const isDue = !s.dueDate || (s.dueDate !== 'Paid' && s.dueDate <= todayIso);
+                return [
+                    csvEscapeCell(s.roll || s.id || ''),
+                    csvEscapeCell(s.name || ''),
+                    csvEscapeCell(s.parentName || ''),
+                    csvEscapeCell(s.phone || ''),
+                    Number(s.paidFee) || 0,
+                    Number(s.monthlyFee) || 1000,
+                    csvEscapeCell(s.dueDate || 'Paid'),
+                    csvEscapeCell(isDue ? 'Due' : 'Up to date'),
+                    csvEscapeCell(s.lastReminder || 'Never')
+                ].join(',');
+            });
+
+            const csvText = '\uFEFF' + [headers.map(csvEscapeCell).join(','), ...rows].join('\r\n');
+            const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+            const filename = `Divine_Classes_Fee_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+            downloadBlob(blob, filename);
+            showToast(`Fee Ledger (${activeStudents.length} students) exported to CSV!`, 'success');
+        } catch (err) {
+            showToast('CSV export failed: ' + ((err && err.message) || err), 'error');
+        }
     }
 
     function openStudentIdCard(studentId) {
@@ -4303,11 +4328,72 @@
         return canvas;
     }
 
+    function isMobileWebView() {
+        return document.documentElement.classList.contains('android-app') || /;\s*wv\)/i.test(navigator.userAgent || '');
+    }
+
     function downloadBlob(blob, filename) {
+        if (!blob) {
+            showToast('Nothing to download.', 'error');
+            return;
+        }
+        // On mobile WebView, prefer the native Share sheet when supported so files actually save/share
+        if (isMobileWebView() && typeof File === 'function' && navigator.share && navigator.canShare) {
+            try {
+                const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+                if (navigator.canShare({ files: [file] })) {
+                    navigator.share({ files: [file], title: filename }).catch(function (err) {
+                        if (err && err.name === 'AbortError') return;
+                        fallbackDownloadBlob(blob, filename);
+                    });
+                    return;
+                }
+            } catch (e) {}
+        }
+        fallbackDownloadBlob(blob, filename);
+    }
+
+    function fallbackDownloadBlob(blob, filename) {
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
-        anchor.href = url; anchor.download = filename; document.body.appendChild(anchor); anchor.click(); anchor.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function triggerSafePrint(elementId) {
+        const target = document.getElementById(elementId);
+        const printableArea = document.getElementById('printable-area');
+        if (!target || !printableArea) {
+            showToast('Nothing ready to print. Please reopen the preview and try again.', 'warning');
+            return;
+        }
+        printableArea.innerHTML = target.outerHTML;
+        const clearPrintableArea = () => {
+            printableArea.innerHTML = '';
+            window.removeEventListener('afterprint', clearPrintableArea);
+        };
+        window.addEventListener('afterprint', clearPrintableArea);
+        try {
+            if (isMobileWebView() && typeof window.print !== 'function') {
+                showToast('Printing is not supported in this app view. Use Download / Save PDF instead.', 'warning');
+                clearPrintableArea();
+                return;
+            }
+            window.print();
+        } catch (err) {
+            clearPrintableArea();
+            showToast('Printing could not start on this device. Please use Download / Save PDF.', 'warning');
+        }
+    }
+
+    function printFeeReceiptFromModal() {
+        triggerSafePrint('fee-receipt-card');
     }
 
     function buildSingleImagePdf(jpegDataUrl, width, height) {
@@ -4380,32 +4466,11 @@
     }
 
     function printStudentIdCard() {
-        const card = document.getElementById('student-id-card');
-        const printableArea = document.getElementById('printable-area');
-        if (!card || !printableArea) return;
-        printableArea.innerHTML = card.outerHTML;
-        const clearPrintableArea = () => {
-            printableArea.innerHTML = '';
-            window.removeEventListener('afterprint', clearPrintableArea);
-        };
-        window.addEventListener('afterprint', clearPrintableArea);
-        window.print();
+        triggerSafePrint('student-id-card');
     }
 
     function printTeacherIdCard() {
-        const card = document.getElementById('teacher-id-card');
-        const printableArea = document.getElementById('printable-area');
-        if (!card || !printableArea) {
-            window.print();
-            return;
-        }
-        printableArea.innerHTML = card.outerHTML;
-        const clearPrintableArea = () => {
-            printableArea.innerHTML = '';
-            window.removeEventListener('afterprint', clearPrintableArea);
-        };
-        window.addEventListener('afterprint', clearPrintableArea);
-        window.print();
+        triggerSafePrint('teacher-id-card');
     }
 
     function openTeacherIdCard(teacherId) {
@@ -5033,16 +5098,29 @@
             }
         }
 
-        const fileId = mat.driveFileId || '';
+        const extractDriveId = (raw) => {
+            const s = String(raw || '');
+            const m1 = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+            if (m1) return m1[1];
+            const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+            return m2 ? m2[1] : '';
+        };
+        const fileId = mat.driveFileId || extractDriveId(mat.downloadUrl) || extractDriveId(mat.driveUrl);
         const mobileUrl = fileId ? 'https://drive.usercontent.google.com/download?id=' + fileId + '&export=download&confirm=t' : '';
-        const url = mat.downloadUrl || mobileUrl || mat.driveUrl || '';
+        const url = mobileUrl || mat.downloadUrl || mat.driveUrl || '';
         if (!url) {
             showToast('No download link is attached to this material yet. Your teacher/admin needs to upload the file to generate the link.', 'warning');
             return;
         }
         mat.downloads = (mat.downloads || 0) + 1;
         saveStateLocally();
-        window.open(url, '_blank');
+        const dlAnchor = document.createElement('a');
+        dlAnchor.href = url;
+        dlAnchor.target = '_blank';
+        dlAnchor.rel = 'noopener noreferrer';
+        document.body.appendChild(dlAnchor);
+        dlAnchor.click();
+        dlAnchor.remove();
         renderMainContent();
         const fm = getMaterialFileMeta(mat);
         if (fm.kind === 'pdf') {
@@ -5896,17 +5974,7 @@
     }
 
     function printReportCardFromModal() {
-        const card = document.getElementById('student-report-card-container');
-        const printableArea = document.getElementById('printable-area');
-        if (card && printableArea) {
-            printableArea.innerHTML = card.outerHTML;
-            const cleanup = () => {
-                printableArea.innerHTML = '';
-                window.removeEventListener('afterprint', cleanup);
-            };
-            window.addEventListener('afterprint', cleanup);
-        }
-        window.print();
+        triggerSafePrint('student-report-card-container');
     }
 
     async function ensureHtml2Canvas() {
@@ -6030,8 +6098,9 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
      * REQUIREMENT 6: TEACHER PROFILES VISIBLE TO STUDENTS
      ********************************************************************/
     function renderTeachersView() {
-        const visibleTeachers = (state.teachers || []).filter(t => t.status !== 'Inactive');
+        const visibleTeachers = (state.teachers || []).filter(t => t && String(t.status || 'Active').toLowerCase() !== 'inactive');
         const isTeacher = state.currentRole === 'teacher';
+        const canManageTeachers = state.currentRole === 'admin' || state.currentRole === 'developer';
         const curTeacher = isTeacher ? getCurrentTeacher() : null;
         const otherTeachers = isTeacher && curTeacher
             ? visibleTeachers.filter(t => String(t.id) !== String(curTeacher.id))
@@ -6045,7 +6114,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                             <h2 class="text-base font-bold text-slate-900 font-heading">${isTeacher ? 'Faculty Portal • Teacher Profiles' : `Meet Our Mentor Faculty (${visibleTeachers.length})`}</h2>
                             <p class="text-xs text-slate-500">${shouldShowReqLabels() ? 'Requirement #6: ' : ''}${isTeacher ? 'View and manage your own faculty profile, and see all active institute mentors.' : 'Complete teacher profiles, academic qualifications, and doubt-solving timings visible to all students.'}</p>
                         </div>
-                        ${state.currentRole === 'admin' ? `
+                        ${canManageTeachers ? `
                         <button onclick="openAddTeacherModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition self-start sm:self-auto">
                             <i class="fa-solid fa-user-plus"></i> Add Faculty Profile
                         </button>
@@ -6120,8 +6189,12 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                             <span class="text-xs font-semibold text-slate-500 block">Specialization</span>
                                             <span class="font-semibold text-slate-700">${escapeHtml(t.specialization)}</span>
                                         </div>
-                                        <div class="flex items-center gap-1.5 shrink-0">
-                                            ${state.currentRole === 'admin' ? `
+                                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                            <button onclick="openTeacherIdCard('${t.id}')" title="View Full Profile" class="px-3 py-1.5 bg-slate-50 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-lg font-semibold text-xs transition flex items-center gap-1">
+                                                <i class="fa-solid fa-id-card"></i>
+                                                <span>View Profile</span>
+                                            </button>
+                                            ${canManageTeachers ? `
                                             <button onclick="openEditTeacherModal('${t.id}')" title="Edit Faculty Profile (Admin)" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 rounded-lg font-semibold text-xs transition flex items-center gap-1">
                                                 <i class="fa-solid fa-pen-to-square"></i>
                                                 <span>Edit</span>
