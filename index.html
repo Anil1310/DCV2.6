@@ -6071,43 +6071,7 @@ window.DIVINE_PAGE_BACKENDS = {
 
                     <!-- Top Metric Cards -->
                     <div class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-4">
-                        <!-- Card 1: Batches -->
-                        <div onclick="navigateTo('batches')" class="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2 group">
-                            <div class="min-w-0">
-                                <p class="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight">${isStudent ? 'My Batch' : 'Active Batches'}</p>
-                                <p data-dashboard-value="batch-total" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1 font-heading leading-tight truncate">${isStudent ? ((curStudentBatch && curStudentBatch.name) || 'Enrolled Batch') : `${totalBatches} Batches`}</p>
-                                <p class="text-[9px] sm:text-xs text-indigo-600 font-medium mt-1 leading-tight"><i class="fa-solid fa-user-check mr-1"></i><span data-dashboard-value="student-total">${isStudent ? 'Enrolled & Active' : `${totalStudents} Enrolled Students`}</span></p>
-                            </div>
-                            <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base sm:text-xl shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition">
-                                <i class="fa-solid fa-users-rectangle"></i>
-                            </div>
-                        </div>
-
-                        <!-- Card 2: Materials -->
-                        <div onclick="navigateTo('materials')" class="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2 group">
-                            <div class="min-w-0">
-                                <p class="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight">${isStudent ? 'My Batch Materials' : 'Study Uploads'}</p>
-                                <p data-dashboard-value="materials-total" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1 font-heading leading-tight">${totalMaterials} Files</p>
-                                <p class="text-[9px] sm:text-xs text-emerald-600 font-medium mt-1 leading-tight"><i class="fa-solid fa-file-pdf mr-1"></i>${isStudent ? 'Assignments & DPPs for your batch' : 'Assignments, DPP & Tests'}</p>
-                            </div>
-                            <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base sm:text-xl shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition">
-                                <i class="fa-solid fa-book-open-reader"></i>
-                            </div>
-                        </div>
-
-                        <!-- Card 3: Offline Tests -->
-                        <div onclick="navigateTo('marks')" class="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2 group">
-                            <div class="min-w-0">
-                                <p class="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight">Offline Class Tests</p>
-                                <p data-dashboard-value="tests-total" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1 font-heading leading-tight">${offlineTestsCount} Conducted</p>
-                                <p class="text-[9px] sm:text-xs text-amber-600 font-medium mt-1 leading-tight"><i class="fa-solid fa-chart-simple mr-1"></i>Live Marks Analytics</p>
-                            </div>
-                            <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-base sm:text-xl shrink-0 group-hover:bg-amber-600 group-hover:text-white transition">
-                                <i class="fa-solid fa-clipboard-check"></i>
-                            </div>
-                        </div>
-
-                        <!-- Card 4: Students Card (Dev/Teacher), Admin Fees Card, OR Student Attendance Card -->
+                        <!-- Card 1: Students Card (Dev/Teacher), Admin Fees Card, OR Student Attendance Card -->
                         ${(state.currentRole === 'developer' || state.currentRole === 'teacher') ? `
                         <div onclick="navigateTo('students')" class="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2 group">
                             <div class="min-w-0">
@@ -6133,6 +6097,42 @@ window.DIVINE_PAGE_BACKENDS = {
                             </div>
                         </div>
                         ` : ''}
+
+                        <!-- Card 2: Batches -->
+                        <div onclick="navigateTo('batches')" class="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2 group">
+                            <div class="min-w-0">
+                                <p class="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight">${isStudent ? 'My Batch' : 'Active Batches'}</p>
+                                <p data-dashboard-value="batch-total" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1 font-heading leading-tight truncate">${isStudent ? ((curStudentBatch && curStudentBatch.name) || 'Enrolled Batch') : `${totalBatches} Batches`}</p>
+                                <p class="text-[9px] sm:text-xs text-indigo-600 font-medium mt-1 leading-tight"><i class="fa-solid fa-user-check mr-1"></i><span data-dashboard-value="student-total">${isStudent ? 'Enrolled & Active' : `${totalStudents} Enrolled Students`}</span></p>
+                            </div>
+                            <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base sm:text-xl shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition">
+                                <i class="fa-solid fa-users-rectangle"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 3: Offline Tests -->
+                        <div onclick="navigateTo('marks')" class="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2 group">
+                            <div class="min-w-0">
+                                <p class="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight">Offline Class Tests</p>
+                                <p data-dashboard-value="tests-total" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1 font-heading leading-tight">${offlineTestsCount} Conducted</p>
+                                <p class="text-[9px] sm:text-xs text-amber-600 font-medium mt-1 leading-tight"><i class="fa-solid fa-chart-simple mr-1"></i>Live Marks Analytics</p>
+                            </div>
+                            <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-base sm:text-xl shrink-0 group-hover:bg-amber-600 group-hover:text-white transition">
+                                <i class="fa-solid fa-clipboard-check"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 4: Materials -->
+                        <div onclick="navigateTo('materials')" class="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2 group">
+                            <div class="min-w-0">
+                                <p class="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight">${isStudent ? 'My Batch Materials' : 'Study Uploads'}</p>
+                                <p data-dashboard-value="materials-total" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1 font-heading leading-tight">${totalMaterials} Files</p>
+                                <p class="text-[9px] sm:text-xs text-emerald-600 font-medium mt-1 leading-tight"><i class="fa-solid fa-file-pdf mr-1"></i>${isStudent ? 'Assignments & DPPs for your batch' : 'Assignments, DPP & Tests'}</p>
+                            </div>
+                            <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base sm:text-xl shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition">
+                                <i class="fa-solid fa-book-open-reader"></i>
+                            </div>
+                        </div>
 
                         ${isStudent && curStudent ? (() => {
                 const attData = (typeof getStudentAttendanceData === 'function') ? getStudentAttendanceData(curStudent.id) : { percentage: 92, presentCount: 22, totalClasses: 24 };
