@@ -13328,25 +13328,26 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
         toggle.disabled = true;
 
         if (enable) {
-            showToast('Syncing all Supabase database records to Google Sheets backup...', 'info');
+            state.settings.sheetsMirrorEnabled = true;
+            saveStateLocally(true, true);
+            toggle.disabled = false;
+            if (typeof updateSyncBadge === 'function') updateSyncBadge('Syncing Sheets…', 'info');
+            // Run full Supabase -> Google Sheets backup silently in the background
             google.script.run
                 .withSuccessHandler(function (res) {
-                    toggle.disabled = false;
                     if (res && res.success) {
                         state.settings.sheetsMirrorEnabled = true;
-                        const countMsg = res.recordCounts ? ` (${res.recordCounts.students || 0} students, ${res.recordCounts.batches || 0} batches)` : '';
-                        showToast('Google Sheets Cloud Backup is ON. All Supabase database records successfully synced and backed up' + countMsg + '!', 'success');
+                        if (typeof updateSyncBadge === 'function') updateSyncBadge('✓ Sheets Backed Up', 'success');
                     } else {
                         toggle.checked = false;
                         state.settings.sheetsMirrorEnabled = false;
-                        showToast('Supabase to Google Sheets backup failed: ' + ((res && res.error) || 'Unknown error'), 'error');
+                        showToast('Google Sheets backup failed: ' + ((res && res.error) || 'Unknown error'), 'error');
                     }
                 })
                 .withFailureHandler(function (err) {
-                    toggle.disabled = false;
                     toggle.checked = false;
                     state.settings.sheetsMirrorEnabled = false;
-                    showToast('Backup request failed: ' + ((err && err.message) || String(err)), 'error');
+                    showToast('Google Sheets backup failed: ' + ((err && err.message) || String(err)), 'error');
                 })
                 .apiBackupSupabaseToSheets();
         } else {

@@ -1608,7 +1608,7 @@ function createSupabaseSafeSnapshot_(data) {
   return snapshot;
 }
 
-const ATTENDANCE_SHEET_NAME = 'Attendance_Register';
+const ATTENDANCE_SHEET_NAME = 'attendance';
 const ATTENDANCE_HEADERS = ['Date', 'Batch ID', 'Student ID', 'Status', 'Marked By', 'Updated At'];
 const ATTENDANCE_STATUSES = ['Present', 'Absent', 'Late', 'Leave'];
 

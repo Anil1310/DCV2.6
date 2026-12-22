@@ -6,15 +6,16 @@
 /** Hard-coded spreadsheet API tab list used by the creator and sync routines. */
 function getRequiredSheetTabNames_() {
   return [
-    'DB_JSON',
-    'Students_Master',
-    'Teachers_Roster',
-    'Batches_Roster',
-    'Offline_Test_Marks',
-    'Feedback_Responses',
-    'Materials_Repository',
-    'Gallery_Banners',
-    'External_Links_Hub',
+    'db_json',
+    'students',
+    'teachers',
+    'batches',
+    'offline_tests',
+    'feedbacks',
+    'materials',
+    'gallery',
+    'external_links',
+    'notifications',
     'Settings_Config',
     ATTENDANCE_SHEET_NAME
   ];
@@ -123,19 +124,19 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
     // repopulated below from the full Cloud DB state; DB_JSON is a hidden
     // snapshot and Attendance_Register has its own header/seed helper.
     getRequiredSheetTabNames_().forEach(function(name) {
-      if (preserveProtectedTabs && (name === 'External_Links_Hub' || name === 'Settings_Config')) return;
+      if (preserveProtectedTabs && (name === 'external_links' || name === 'Settings_Config')) return;
       if (!ss.getSheetByName(name)) ss.insertSheet(name);
     });
-    const snapshotSheet = ss.getSheetByName('DB_JSON');
+    const snapshotSheet = ss.getSheetByName('db_json');
     snapshotSheet.getRange(1, 1).setValue(JSON.stringify(data || {}));
     formatAndTrimSheet(snapshotSheet, 1, 1, '#0f172a');
     if (!snapshotSheet.isSheetHidden()) snapshotSheet.hideSheet();
 
     // A. Sync Students Sheet with Passwords and Authorization Status
     {
-      let stuSheet = ss.getSheetByName('Students_Master');
+      let stuSheet = ss.getSheetByName('students');
       if (!stuSheet) {
-        stuSheet = ss.insertSheet('Students_Master');
+        stuSheet = ss.insertSheet('students');
       }
       stuSheet.clear();
       const headers = ['Roll No', 'Student Name', 'Login Password', 'Access Status', 'Parent Name', 'Contact Phone', 'Total Fee (INR)', 'Paid Fee (INR)', 'Pending Dues (INR)', 'Fee Due Date', 'Last Reminder Sent', 'Admission Date', 'Monthly Fee (INR)', 'Profile Photo URL'];
@@ -189,9 +190,9 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
 
     // B. Sync Teachers Sheet with Login Email, Passwords and Access Status
     {
-      let teachSheet = ss.getSheetByName('Teachers_Roster');
+      let teachSheet = ss.getSheetByName('teachers');
       if (!teachSheet) {
-        teachSheet = ss.insertSheet('Teachers_Roster');
+        teachSheet = ss.insertSheet('teachers');
       }
       teachSheet.clear();
       const trHeaders = ['Teacher ID', 'Teacher Name', 'Subject', 'Login Email', 'Login Password', 'Access Status', 'Contact Phone', 'Qualification', 'Experience', 'Specialization', 'Biography', 'Profile Photo URL'];
@@ -239,9 +240,9 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
 
     // C. Sync Batches Sheet
     {
-      let batchSheet = ss.getSheetByName('Batches_Roster');
+      let batchSheet = ss.getSheetByName('batches');
       if (!batchSheet) {
-        batchSheet = ss.insertSheet('Batches_Roster');
+        batchSheet = ss.insertSheet('batches');
       }
       batchSheet.clear();
       const bHeaders = ['Batch ID', 'Batch Name', 'Subjects', 'Schedule', 'Classroom / Hall', 'Lead Faculty', 'Teacher ID', 'Teacher Email', 'Student Count'];
@@ -266,9 +267,9 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
 
     // D. Sync Offline Tests
     {
-      let testSheet = ss.getSheetByName('Offline_Test_Marks');
+      let testSheet = ss.getSheetByName('offline_tests');
       if (!testSheet) {
-        testSheet = ss.insertSheet('Offline_Test_Marks');
+        testSheet = ss.insertSheet('offline_tests');
       }
       testSheet.clear();
       const tHeaders = ['Test ID', 'Test Title', 'Subject', 'Date', 'Max Marks', 'Student Name', 'Marks Obtained', 'Percentage', 'Teacher Remarks'];
@@ -303,9 +304,9 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
 
     // E. Sync Feedback Sheet
     {
-      let fbSheet = ss.getSheetByName('Feedback_Responses');
+      let fbSheet = ss.getSheetByName('feedbacks');
       if (!fbSheet) {
-        fbSheet = ss.insertSheet('Feedback_Responses');
+        fbSheet = ss.insertSheet('feedbacks');
       }
       fbSheet.clear();
       const fbHeaders = ['Author Name', 'Role (Parent/Student)', 'Batch', 'Category', 'Rating (Stars)', 'Date', 'Feedback Comment'];
@@ -328,9 +329,9 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
 
     // F. Sync Materials Sheet (Assignments, DPPs, Test Papers)
     {
-      let matSheet = ss.getSheetByName('Materials_Repository');
+      let matSheet = ss.getSheetByName('materials');
       if (!matSheet) {
-        matSheet = ss.insertSheet('Materials_Repository');
+        matSheet = ss.insertSheet('materials');
       }
       matSheet.clear();
       const mHeaders = ['Material ID', 'Title', 'Batch Name', 'Category', 'Upload Date', 'Uploaded By', 'File Size', 'Downloads', 'Description', 'Download URL', 'Google Drive Link'];
@@ -360,9 +361,9 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
 
     // G. Sync Gallery Banners Sheet (Results & Achievements)
     {
-      let galSheet = ss.getSheetByName('Gallery_Banners');
+      let galSheet = ss.getSheetByName('gallery');
       if (!galSheet) {
-        galSheet = ss.insertSheet('Gallery_Banners');
+        galSheet = ss.insertSheet('gallery');
       }
       galSheet.clear();
       const gHeaders = ['Banner ID', 'Title', 'Category', 'Date', 'Caption', 'Badge / AIR Rank', 'Image URL'];
@@ -385,9 +386,9 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
 
     // G2. Sync External Study Links Hub Sheet (always visible to all roles)
     if (!preserveProtectedTabs) {
-      let linkSheet = ss.getSheetByName('External_Links_Hub');
+      let linkSheet = ss.getSheetByName('external_links');
       if (!linkSheet) {
-        linkSheet = ss.insertSheet('External_Links_Hub');
+        linkSheet = ss.insertSheet('external_links');
       }
       linkSheet.clear();
       const lHeaders = ['Link ID', 'Resource Title', 'Provider / Portal', 'Subject Tag', 'External URL', 'Google Drive Shortcut Link', 'Description', 'Date Added'];
@@ -407,6 +408,33 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
       linkSheet.getRange(1, 1, lRows.length, lHeaders.length).setValues(lRows);
       linkSheet.getRange(1, 1, 1, lHeaders.length).setFontWeight('bold').setBackground('#4f46e5').setFontColor('#ffffff');
       formatAndTrimSheet(linkSheet, lHeaders.length, lRows.length);
+    }
+
+    // G3. Sync Notifications Sheet
+    {
+      let notifSheet = ss.getSheetByName('notifications');
+      if (!notifSheet) {
+        notifSheet = ss.insertSheet('notifications');
+      }
+      notifSheet.clear();
+      const nHeaders = ['ID', 'Title', 'Message', 'Time', 'Type', 'Target Role', 'Action Tab', 'Batch', 'Read'];
+      const nRows = [nHeaders];
+      (data.notifications || []).forEach(function(n) {
+        nRows.push([
+          n.id || '',
+          n.title || '',
+          n.message || '',
+          n.time || '',
+          n.type || 'info',
+          n.targetRole || n.target_role || 'all',
+          n.actionTab || n.action_tab || '',
+          n.batchName || n.batch_name || '',
+          Boolean(n.read)
+        ]);
+      });
+      notifSheet.getRange(1, 1, nRows.length, nHeaders.length).setValues(nRows);
+      notifSheet.getRange(1, 1, 1, nHeaders.length).setFontWeight('bold').setBackground('#0ea5e9').setFontColor('#ffffff');
+      formatAndTrimSheet(notifSheet, nHeaders.length, nRows.length);
     }
 
     // H. Sync Institute Settings Config
