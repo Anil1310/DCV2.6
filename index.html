@@ -4945,6 +4945,7 @@ window.DIVINE_PAGE_BACKENDS = {
         { id: 'teachers', label: 'Faculty', icon: 'fa-chalkboard-user', roles: ['admin'], req: '6' },
         { id: 'attendance', label: 'Attendance', icon: 'fa-calendar-check', roles: ['admin', 'teacher', 'student'] },
         { id: 'marks', label: 'Offline Marks', icon: 'fa-chart-line', roles: ['admin', 'teacher', 'student'], req: '4' },
+        { id: 'reports', label: 'Reports', icon: 'fa-file-excel', roles: ['admin', 'teacher'] },
         { id: 'materials', label: 'Study Materials', icon: 'fa-file-pdf', roles: ['admin', 'teacher', 'student'], req: '3' },
         { id: 'links', label: 'Study Links', icon: 'fa-arrow-up-right-from-square', roles: ['admin', 'teacher', 'student'], req: '9' },
         { id: 'gallery', label: 'Results & Gallery', icon: 'fa-images', roles: ['admin', 'teacher', 'student'], req: '8' },
@@ -4969,7 +4970,7 @@ window.DIVINE_PAGE_BACKENDS = {
     const sidebarNavigationGroups = [
         { id: 'overview', label: 'Overview', items: ['dashboard'] },
         { id: 'institute', label: 'Institute', items: ['students', 'batches', 'teachers', 'attendance'] },
-        { id: 'academics', label: 'Academics', items: ['marks', 'materials', 'links', 'gallery'] },
+        { id: 'academics', label: 'Academics', items: ['marks', 'materials', 'links', 'gallery', 'reports'] },
         { id: 'finance', label: 'Finance & Access', items: ['fees', 'access'] },
         { id: 'support', label: 'Engagement', items: ['feedback', 'chatbot'] },
         { id: 'system', label: 'System', items: ['settings'] }
@@ -5897,6 +5898,9 @@ window.DIVINE_PAGE_BACKENDS = {
                 case 'marks':
                     container.innerHTML = renderMarksView();
                     break;
+                case 'reports':
+                    container.innerHTML = (state.currentRole === 'admin' || state.currentRole === 'developer' || state.currentRole === 'teacher') ? renderReportsView() : '';
+                    break;
                 case 'teachers':
                     container.innerHTML = renderTeachersView();
                     break;
@@ -6554,6 +6558,201 @@ window.DIVINE_PAGE_BACKENDS = {
                     </table>
                 </div>
                 `}
+            </div>
+        `;
+    }
+
+    function exportRowsToExcelCsv(baseFilename, headers, rows) {
+        try {
+            if (!Array.isArray(rows) || !rows.length) {
+                showToast('No records available to download for this report.', 'warning');
+                return;
+            }
+            const csvText = '\uFEFF' + [
+                headers.map(csvEscapeCell).join(','),
+                ...rows.map(r => r.map(csvEscapeCell).join(','))
+            ].join('\r\n');
+            const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+            const filename = `Divine_Classes_${baseFilename}_${new Date().toISOString().slice(0, 10)}.csv`;
+            downloadBlob(blob, filename);
+            showToast(`${baseFilename.replace(/_/g, ' ')} exported (${rows.length} rows).`, 'success');
+        } catch (err) {
+            showToast('Report download failed: ' + ((err && err.message) || err), 'error');
+        }
+    }
+
+    function downloadModuleReport(moduleKey) {
+        const isAdminOrDev = state.currentRole === 'admin' || state.currentRole === 'developer';
+        const isTeacher = state.currentRole === 'teacher';
+        if (!isAdminOrDev && !isTeacher) {
+            showToast('Access denied: Only Admin and Teachers can download reports.', 'error');
+            return;
+        }
+        const batches = state.batches || [];
+        const students = state.students || [];
+        const getBatchName = (id) => {
+            const b = batches.find(x => String(x.id) === String(id));
+            return b ? (b.name || b.id) : (id || 'No Batch');
+        };
+        const getStudentName = (id) => {
+            const s = students.find(x => String(x.id) === String(id) || String(x.roll) === String(id));
+            return s ? (s.name || s.id) : (id || '');
+        };
+
+        switch (moduleKey) {
+            case 'students': {
+                const list = students.slice().sort((a, b) => String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true, sensitivity: 'base' }));
+                exportRowsToExcelCsv('Students_Report',
+                    ['ID', 'Roll No', 'Name', 'Batch', 'Parent Name', 'Phone', 'Monthly Fee', 'Total Paid', 'Due Date', 'Status', 'Admission Date'],
+                    list.map(s => {
+                        const b = batches.find(x => {
+                            const ids = Array.isArray(x.studentIds) ? x.studentIds : (Array.isArray(x.student_ids) ? x.student_ids : []);
+                            return ids.some(id => String(id) === String(s.id) || String(id) === String(s.roll));
+                        });
+                        return [s.id || '', s.roll || '', s.name || '', b ? b.name : 'No Batch', s.parentName || '', s.phone || '', Number(s.monthlyFee) || 0, Number(s.paidFee) || 0, s.dueDate || '', s.status || 'Active', s.admissionDate || ''];
+                    })
+                );
+                break;
+            }
+            case 'batches': {
+                const list = batches.slice().sort((a, b) => String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true, sensitivity: 'base' }));
+                exportRowsToExcelCsv('Batches_Report',
+                    ['ID', 'Batch Name', 'Subjects', 'Lead Teacher', 'Schedule', 'Room', 'Student Count', 'Student IDs'],
+                    list.map(b => {
+                        const ids = Array.isArray(b.studentIds) ? b.studentIds : (Array.isArray(b.student_ids) ? b.student_ids : []);
+                        return [b.id || '', b.name || '', b.subject || '', b.teacher || '', b.schedule || '', b.room || '', ids.length, ids.join(', ')];
+                    })
+                );
+                break;
+            }
+            case 'teachers': {
+                const list = (state.teachers || []).slice().sort((a, b) => String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true, sensitivity: 'base' }));
+                exportRowsToExcelCsv('Faculty_Report',
+                    ['ID', 'Name', 'Subject', 'Qualification', 'Experience', 'Specialization', 'Phone', 'Email', 'Status'],
+                    list.map(t => [t.id || '', t.name || '', t.subject || '', t.qualification || '', t.experience || '', t.specialization || '', t.phone || '', t.email || '', t.status || 'Active'])
+                );
+                break;
+            }
+            case 'attendance': {
+                const list = (state.attendanceRecords || []).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+                exportRowsToExcelCsv('Attendance_Report',
+                    ['Date', 'Batch', 'Student ID', 'Student Name', 'Status', 'Marked By'],
+                    list.map(r => [r.date || '', getBatchName(r.batchId || r.batch_id), r.studentId || r.student_id || '', getStudentName(r.studentId || r.student_id), r.status || '', r.markedBy || r.marked_by || ''])
+                );
+                break;
+            }
+            case 'marks': {
+                const rows = [];
+                (state.offlineTests || []).slice().sort((a, b) => String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true, sensitivity: 'base' })).forEach(t => {
+                    const marksObj = (t && t.marks && typeof t.marks === 'object') ? t.marks : {};
+                    const keys = Object.keys(marksObj);
+                    if (!keys.length) {
+                        rows.push([t.id || '', t.title || t.name || '', getBatchName(t.batchId || t.batch_id), t.subject || '', t.date || t.test_date || '', Number(t.maxMarks || t.max_marks || 100), '', '', '']);
+                    } else {
+                        keys.forEach(sid => {
+                            rows.push([t.id || '', t.title || t.name || '', getBatchName(t.batchId || t.batch_id), t.subject || '', t.date || t.test_date || '', Number(t.maxMarks || t.max_marks || 100), sid, getStudentName(sid), marksObj[sid]]);
+                        });
+                    }
+                });
+                exportRowsToExcelCsv('Offline_Marks_Report',
+                    ['Test ID', 'Test Title', 'Batch', 'Subject', 'Date', 'Max Marks', 'Student ID', 'Student Name', 'Marks Obtained'],
+                    rows
+                );
+                break;
+            }
+            case 'materials': {
+                const list = (state.materials || []).slice().sort((a, b) => String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true, sensitivity: 'base' }));
+                exportRowsToExcelCsv('Study_Materials_Report',
+                    ['ID', 'Title', 'Subject', 'Batch', 'Category', 'Type', 'Date', 'Uploaded By', 'Downloads', 'URL'],
+                    list.map(m => [m.id || '', m.title || '', m.subject || '', getBatchName(m.batchId || m.batch_id), m.category || '', m.type || '', m.date || m.uploadDate || '', m.uploadedBy || '', Number(m.downloads) || 0, m.downloadUrl || m.driveUrl || ''])
+                );
+                break;
+            }
+            case 'fees':
+                if (!isAdminOrDev) {
+                    showToast('Access denied: Fees report is Admin-only.', 'error');
+                    return;
+                }
+                exportFeesToCSV();
+                break;
+            case 'feedback': {
+                const list = (state.feedbacks || []).slice().sort((a, b) => String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true, sensitivity: 'base' }));
+                exportRowsToExcelCsv('Feedback_Report',
+                    ['ID', 'Author', 'Role', 'Batch', 'Category', 'Rating', 'Date', 'Comment'],
+                    list.map(f => [f.id || '', f.authorName || f.name || '', f.role || '', f.batchName || f.batch || '', f.category || '', Number(f.rating) || 0, f.date || f.created_at || '', f.comment || f.message || ''])
+                );
+                break;
+            }
+            case 'gallery': {
+                const list = (state.gallery || []).slice().sort((a, b) => String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true, sensitivity: 'base' }));
+                exportRowsToExcelCsv('Gallery_Report',
+                    ['ID', 'Title', 'Category', 'Badge', 'Date', 'Caption', 'Image URL'],
+                    list.map(g => [g.id || '', g.title || '', g.category || '', g.badge || '', g.date || '', g.caption || '', g.imageUrl || g.url || ''])
+                );
+                break;
+            }
+            case 'links': {
+                const list = (state.externalLinks || []).slice().sort((a, b) => String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true, sensitivity: 'base' }));
+                exportRowsToExcelCsv('Study_Links_Report',
+                    ['ID', 'Title', 'Provider', 'Subject', 'URL', 'Description', 'Date Added'],
+                    list.map(l => [l.id || '', l.title || '', l.provider || l.category || '', l.subject || '', l.url || '', l.description || '', l.dateAdded || ''])
+                );
+                break;
+            }
+            default:
+                showToast('Unknown report type.', 'error');
+        }
+    }
+
+    function renderReportsView() {
+        const isAdminOrDev = state.currentRole === 'admin' || state.currentRole === 'developer';
+        const cards = [
+            { key: 'students', title: 'Students Report', icon: 'fa-user-graduate', color: 'bg-violet-50 text-violet-600', count: (state.students || []).length, desc: 'Student IDs, roll numbers, assigned batches, parent contact & fees.' },
+            { key: 'batches', title: 'Batches Report', icon: 'fa-users-rectangle', color: 'bg-indigo-50 text-indigo-600', count: (state.batches || []).length, desc: 'Batch schedules, rooms, mentors, and enrolled student rosters.' },
+            { key: 'teachers', title: 'Faculty Report', icon: 'fa-chalkboard-user', color: 'bg-sky-50 text-sky-600', count: (state.teachers || []).length, desc: 'Teacher profiles, subjects, qualifications, experience & contacts.' },
+            { key: 'attendance', title: 'Attendance Report', icon: 'fa-calendar-check', color: 'bg-emerald-50 text-emerald-600', count: (state.attendanceRecords || []).length, desc: 'Date-wise attendance status across all batches and students.' },
+            { key: 'marks', title: 'Offline Marks Report', icon: 'fa-chart-line', color: 'bg-amber-50 text-amber-600', count: (state.offlineTests || []).length, desc: 'All conducted tests with student-wise scores and max marks.' },
+            { key: 'materials', title: 'Study Materials Report', icon: 'fa-file-pdf', color: 'bg-rose-50 text-rose-600', count: (state.materials || []).length, desc: 'Uploaded PDFs, notes, DPPs, download counts, and links.' },
+            ...(isAdminOrDev ? [{ key: 'fees', title: 'Fees & Payments Report', icon: 'fa-indian-rupee-sign', color: 'bg-slate-900 text-white', count: (state.students || []).filter(s => s && s.status !== 'Inactive').length, desc: 'Fee ledger with monthly rate, total paid, due date & status.' }] : []),
+            { key: 'feedback', title: 'Feedback Report', icon: 'fa-comments', color: 'bg-teal-50 text-teal-600', count: (state.feedbacks || []).length, desc: 'Student and parent ratings, categories, and comments.' },
+            { key: 'gallery', title: 'Results & Gallery Report', icon: 'fa-images', color: 'bg-pink-50 text-pink-600', count: (state.gallery || []).length, desc: 'Shared result banners, event titles, badges, and image links.' },
+            { key: 'links', title: 'Study Links Report', icon: 'fa-arrow-up-right-from-square', color: 'bg-cyan-50 text-cyan-600', count: (state.externalLinks || []).length, desc: 'Curated external portals, subjects, and resource URLs.' }
+        ];
+
+        return `
+            <div class="fade-in space-y-5">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900 font-heading flex items-center gap-2">
+                            <i class="fa-solid fa-file-excel text-emerald-600"></i>
+                            Reports &amp; Excel Downloads
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Download Excel-compatible (.csv) reports for every module in one click. Sorted in ascending ID order.</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold self-start sm:self-auto">
+                        <i class="fa-solid fa-download mr-1"></i>${cards.length} Reports Available
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${cards.map(c => `
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-4">
+                            <div class="flex items-start gap-3">
+                                <div class="w-11 h-11 rounded-xl ${c.color} flex items-center justify-center text-lg shrink-0">
+                                    <i class="fa-solid ${c.icon}"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h3 class="text-sm font-bold text-slate-900 font-heading">${escapeHtml(c.title)}</h3>
+                                    <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">${escapeHtml(c.desc)}</p>
+                                    <p class="text-[10px] font-semibold text-indigo-600 mt-1.5">${c.count} ${c.count === 1 ? 'record' : 'records'}</p>
+                                </div>
+                            </div>
+                            <button onclick="downloadModuleReport('${c.key}')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-2xs transition cursor-pointer">
+                                <i class="fa-solid fa-file-excel"></i> Download Excel (.csv)
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
             </div>
         `;
     }
