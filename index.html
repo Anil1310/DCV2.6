@@ -4666,26 +4666,50 @@ window.DIVINE_PAGE_BACKENDS = {
         if (label) label.textContent = labelText;
         if (btn && text) btn.setAttribute('aria-label', 'Sync with Cloud. ' + labelText);
         if (icon) {
+            const isSyncing = status === 'syncing' || /syncing/i.test(badgeText);
             if (status === 'error') {
                 icon.className = 'fa-solid fa-cloud text-sm text-rose-500';
-            } else if (status === 'success' || status === 'syncing') {
+            } else if (isSyncing) {
+                icon.className = 'fa-solid fa-arrows-rotate fa-spin text-sm text-emerald-500';
+            } else if (status === 'success') {
                 icon.className = 'fa-solid fa-cloud text-sm text-emerald-500';
             } else {
                 icon.className = 'fa-solid fa-cloud text-sm text-indigo-600 dark:text-indigo-400';
             }
         }
+        // Keep the sync button compact during background auto-sync unless user explicitly clicked to expand it
+        if (btn && !btn.dataset.userExpanded) {
+            btn.classList.remove('is-expanded');
+            btn.classList.add('is-collapsed');
+            btn.setAttribute('aria-expanded', 'false');
+        }
     }
 
+    let _syncCollapseTimer = null;
     function toggleSyncButton() {
         const btn = document.getElementById('btn-sync');
         if (!btn) return;
 
         const isExpanded = btn.classList.contains('is-expanded');
-        btn.classList.toggle('is-expanded', !isExpanded);
-        btn.classList.toggle('is-collapsed', isExpanded);
-        btn.setAttribute('aria-expanded', String(!isExpanded));
-
-        if (!isExpanded) syncWithDatabase();
+        if (_syncCollapseTimer) clearTimeout(_syncCollapseTimer);
+        if (isExpanded) {
+            btn.classList.remove('is-expanded');
+            btn.classList.add('is-collapsed');
+            btn.setAttribute('aria-expanded', 'false');
+            delete btn.dataset.userExpanded;
+        } else {
+            btn.classList.add('is-expanded');
+            btn.classList.remove('is-collapsed');
+            btn.setAttribute('aria-expanded', 'true');
+            btn.dataset.userExpanded = '1';
+            syncWithDatabase();
+            _syncCollapseTimer = setTimeout(function () {
+                btn.classList.remove('is-expanded');
+                btn.classList.add('is-collapsed');
+                btn.setAttribute('aria-expanded', 'false');
+                delete btn.dataset.userExpanded;
+            }, 3000);
+        }
     }
 
     function autoSyncToDatabase() {
