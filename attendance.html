@@ -79,22 +79,27 @@
         if (!state.attendanceDate || state.attendanceDate.slice(0, 7) !== state.attendanceMonth) {
             state.attendanceDate = today.slice(0, 7) === state.attendanceMonth ? today : state.attendanceMonth + '-01';
         }
-        if (!state.attendanceBatchId || !batches.some(function (batch) { return batch.id === state.attendanceBatchId; })) {
+        const isAdminOrDev = state.currentRole === 'admin' || state.currentRole === 'developer';
+        if (!state.attendanceBatchId || (state.attendanceBatchId !== 'ALL' && !batches.some(function (batch) { return batch.id === state.attendanceBatchId; }))) {
+            state.attendanceBatchId = isAdminOrDev ? 'ALL' : ((batches[0] && batches[0].id) || '');
+        }
+        if (state.attendanceBatchId === 'ALL' && !isAdminOrDev) {
             state.attendanceBatchId = (batches[0] && batches[0].id) || '';
         }
         if (state.attendanceLoadedMonth !== state.attendanceMonth) {
             loadAttendanceMonth(state.attendanceMonth);
         }
 
-        const batch = batches.find(function (record) { return record.id === state.attendanceBatchId; });
+        const isAllBatches = isAdminOrDev && state.attendanceBatchId === 'ALL';
+        const batch = isAllBatches ? null : batches.find(function (record) { return record.id === state.attendanceBatchId; });
         const students = getAttendanceBatchStudents(batch, batches, rosterStudents);
         const dayRecords = attendanceRecords.filter(function (record) {
-            return record.date === state.attendanceDate && record.batchId === state.attendanceBatchId;
+            return record.date === state.attendanceDate && (isAllBatches || record.batchId === state.attendanceBatchId);
         });
         const statusByStudent = {};
         dayRecords.forEach(function (record) { statusByStudent[record.studentId] = record.status; });
         const monthRecords = attendanceRecords.filter(function (record) {
-            return record.batchId === state.attendanceBatchId && record.date.slice(0, 7) === state.attendanceMonth;
+            return (isAllBatches || record.batchId === state.attendanceBatchId) && record.date.slice(0, 7) === state.attendanceMonth;
         });
         const daySummaries = {};
         const studentSummaries = {};
@@ -260,6 +265,7 @@
                         </div>
                         <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Select batch
                             <select onchange="changeAttendanceBatch(this.value)" class="mt-1.5 block w-full min-w-48 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 shadow-sm focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-indigo-900">
+                                ${isAdminOrDev ? `<option value="ALL" ${state.attendanceBatchId === 'ALL' ? 'selected' : ''}>All Batches (${rosterStudents.filter(function (s) { return s && s.status !== 'Inactive' && s.status !== 'Blocked'; }).length} students)</option>` : ''}
                                 ${batches.map(function (item) {
                                     return `<option value="${escapeAttr(item.id)}" ${item.id === state.attendanceBatchId ? 'selected' : ''}>${escapeHtml(item.name || item.id)}</option>`;
                                 }).join('')}
@@ -383,8 +389,8 @@
                 mergeRecords(result.records);
                 if (result.roster && Array.isArray(result.roster.batches) && Array.isArray(result.roster.students)) {
                     state.attendanceRoster = result.roster;
-                    if (!result.roster.batches.some(function (batch) { return batch.id === state.attendanceBatchId; })) {
-                        state.attendanceBatchId = (result.roster.batches[0] && result.roster.batches[0].id) || '';
+                    if (state.attendanceBatchId !== 'ALL' && !result.roster.batches.some(function (batch) { return batch.id === state.attendanceBatchId; })) {
+                        state.attendanceBatchId = (state.currentRole === 'admin' || state.currentRole === 'developer') ? 'ALL' : ((result.roster.batches[0] && result.roster.batches[0].id) || '');
                     }
                 }
                 if (state.activeTab === 'attendance') {
@@ -561,7 +567,7 @@
         }
         const record = (state.attendanceRecords || []).find(function (item) {
             return item.date === state.attendanceDate &&
-                item.batchId === state.attendanceBatchId &&
+                (state.attendanceBatchId === 'ALL' || item.batchId === state.attendanceBatchId) &&
                 String(item.studentId) === String(studentId);
         });
         const updatedAt = record && record.updatedAt ? new Date(record.updatedAt) : null;
@@ -578,7 +584,7 @@
             </div>
             <dl class="grid grid-cols-1 gap-3 py-4 text-xs sm:grid-cols-2">
                 <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><dt class="text-slate-500 dark:text-slate-400">Date</dt><dd class="mt-1 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(state.attendanceDate)}</dd></div>
-                <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><dt class="text-slate-500 dark:text-slate-400">Batch</dt><dd class="mt-1 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml((state.attendanceRoster && state.attendanceRoster.batches || state.batches || []).find(function (item) { return item.id === state.attendanceBatchId; })?.name || 'Selected batch')}</dd></div>
+                <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><dt class="text-slate-500 dark:text-slate-400">Batch</dt><dd class="mt-1 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml((state.attendanceRoster && state.attendanceRoster.batches || state.batches || []).find(function (item) { return item.id === (record && record.batchId ? record.batchId : state.attendanceBatchId); })?.name || (state.attendanceBatchId === 'ALL' ? 'All Batches' : 'Selected batch'))}</dd></div>
                 <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><dt class="text-slate-500 dark:text-slate-400">Status</dt><dd class="mt-1 font-semibold ${record ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-500 dark:text-slate-400'}">${escapeHtml(record ? record.status : 'Not saved')}</dd></div>
                 <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><dt class="text-slate-500 dark:text-slate-400">Marked by</dt><dd class="mt-1 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(record ? record.markedBy || 'Not available' : '—')}</dd></div>
                 <div class="rounded-xl bg-slate-50 p-3 dark:bg-slate-800 sm:col-span-2"><dt class="text-slate-500 dark:text-slate-400">Last updated</dt><dd class="mt-1 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(record ? updatedLabel : '—')}</dd></div>
@@ -714,6 +720,24 @@
         saveAttendanceEntries(entries);
     }
 
+    function resolveAttendanceStudentBatchId(studentId) {
+        const roster = state.attendanceRoster || {};
+        const batches = Array.isArray(roster.batches) && roster.batches.length ? roster.batches : (state.batches || []);
+        const students = Array.isArray(roster.students) && roster.students.length ? roster.students : (state.students || []);
+        const student = students.find(function (s) {
+            return s && (String(s.id) === String(studentId) || String(s.roll) === String(studentId));
+        });
+        if (student && (student.batchId || student.batch_id)) return String(student.batchId || student.batch_id);
+        const matchBatch = batches.find(function (b) {
+            const ids = Array.isArray(b.studentIds) ? b.studentIds : (Array.isArray(b.student_ids) ? b.student_ids : []);
+            return ids.some(function (id) {
+                return String(id) === String(studentId) || (student && (String(id) === String(student.id) || String(id) === String(student.roll)));
+            });
+        });
+        if (matchBatch && matchBatch.id) return String(matchBatch.id);
+        return (batches[0] && batches[0].id) ? String(batches[0].id) : '';
+    }
+
     function saveAttendanceEntries(entries, onSuccess, onFailure) {
         const payload = {
             date: state.attendanceDate,
@@ -729,18 +753,23 @@
         if (!Array.isArray(state.attendanceRecords)) state.attendanceRecords = [];
         state.attendanceRecords = getUniqueAttendanceRecords(state.attendanceRecords, true);
         const upsertIdByStudent = {};
+        const batchIdByStudent = {};
         entries.forEach(function (entry) {
+            const effectiveBatchId = state.attendanceBatchId === 'ALL'
+                ? resolveAttendanceStudentBatchId(entry.studentId)
+                : String(state.attendanceBatchId);
+            batchIdByStudent[String(entry.studentId)] = effectiveBatchId;
             const existingIdx = state.attendanceRecords.findIndex(function (r) {
                 return r.date === state.attendanceDate && String(r.studentId) === String(entry.studentId);
             });
             const rowId = (existingIdx >= 0 && state.attendanceRecords[existingIdx].id)
                 ? String(state.attendanceRecords[existingIdx].id)
-                : (String(state.attendanceDate) + '_' + String(state.attendanceBatchId) + '_' + String(entry.studentId));
+                : (String(state.attendanceDate) + '_' + effectiveBatchId + '_' + String(entry.studentId));
             upsertIdByStudent[String(entry.studentId)] = rowId;
             const record = {
                 id: rowId,
                 date: state.attendanceDate,
-                batchId: state.attendanceBatchId,
+                batchId: effectiveBatchId,
                 studentId: entry.studentId,
                 status: entry.status,
                 markedBy: payload.markedBy,
@@ -760,11 +789,12 @@
         // 3. Direct immediate upsert to Supabase attendance table (and remove any stale duplicate for same date+student)
         if (typeof supabaseFetch === 'function' && state.settings && state.settings.supabaseEnabled === true) {
             const directRows = entries.map(function (entry) {
-                const rowId = upsertIdByStudent[String(entry.studentId)] || (String(state.attendanceDate) + '_' + String(state.attendanceBatchId) + '_' + String(entry.studentId));
+                const effectiveBatchId = batchIdByStudent[String(entry.studentId)] || resolveAttendanceStudentBatchId(entry.studentId);
+                const rowId = upsertIdByStudent[String(entry.studentId)] || (String(state.attendanceDate) + '_' + effectiveBatchId + '_' + String(entry.studentId));
                 return {
                     id: rowId,
                     date: String(state.attendanceDate),
-                    batch_id: String(state.attendanceBatchId),
+                    batch_id: effectiveBatchId,
                     student_id: String(entry.studentId),
                     status: String(entry.status || 'Present'),
                     marked_by: String(payload.markedBy || ''),
@@ -798,14 +828,22 @@
                 }
                 if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsSync === 'function') {
                     window._lastAttendanceSheetSyncAt = Date.now();
-                    triggerAppsScriptSheetsSync({
-                        action: 'sync_attendance_entries',
-                        date: state.attendanceDate,
-                        batchId: state.attendanceBatchId,
-                        markedBy: payload.markedBy,
-                        role: state.currentRole,
-                        entries: entries
-                    }, false);
+                    const entriesByBatch = {};
+                    entries.forEach(function (entry) {
+                        const bId = batchIdByStudent[String(entry.studentId)] || resolveAttendanceStudentBatchId(entry.studentId);
+                        if (!entriesByBatch[bId]) entriesByBatch[bId] = [];
+                        entriesByBatch[bId].push(entry);
+                    });
+                    Object.keys(entriesByBatch).forEach(function (bId) {
+                        triggerAppsScriptSheetsSync({
+                            action: 'sync_attendance_entries',
+                            date: state.attendanceDate,
+                            batchId: bId,
+                            markedBy: payload.markedBy,
+                            role: state.currentRole,
+                            entries: entriesByBatch[bId]
+                        }, false);
+                    });
                 }
             }).catch(function (err) {
                 showToast('Attendance could not sync to DB.', 'error');
