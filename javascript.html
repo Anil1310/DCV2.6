@@ -819,18 +819,18 @@
      ********************************************************************/
     const navItems = [
         { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-pie', roles: ['admin', 'teacher', 'student'] },
-        { id: 'batches', label: 'Batches', icon: 'fa-users-rectangle', roles: ['admin', 'teacher', 'student'], req: '1' },
         { id: 'students', label: 'Students', icon: 'fa-user-graduate', roles: ['admin', 'teacher'] },
+        { id: 'batches', label: 'Batches', icon: 'fa-users-rectangle', roles: ['admin', 'teacher', 'student'], req: '1' },
+        { id: 'teachers', label: 'Faculty', icon: 'fa-chalkboard-user', roles: ['admin'], req: '6' },
         { id: 'attendance', label: 'Attendance', icon: 'fa-calendar-check', roles: ['admin', 'teacher', 'student'] },
-        { id: 'fees', label: 'Student Fees & Reminders', icon: 'fa-indian-rupee-sign', roles: ['admin'], req: '2, 5' },
-        { id: 'access', label: 'Access Control', icon: 'fa-user-gear', roles: ['admin'], req: '11' },
-        { id: 'materials', label: 'Assignments & DPPs', icon: 'fa-file-pdf', roles: ['admin', 'teacher', 'student'], req: '3' },
-        { id: 'marks', label: 'Offline Marks Tracker', icon: 'fa-chart-line', roles: ['admin', 'teacher', 'student'], req: '4' },
-        { id: 'teachers', label: 'Faculty Management', icon: 'fa-chalkboard-user', roles: ['admin'], req: '6' },
+        { id: 'marks', label: 'Offline Marks', icon: 'fa-chart-line', roles: ['admin', 'teacher', 'student'], req: '4' },
+        { id: 'materials', label: 'Study Materials', icon: 'fa-file-pdf', roles: ['admin', 'teacher', 'student'], req: '3' },
+        { id: 'links', label: 'Study Links', icon: 'fa-arrow-up-right-from-square', roles: ['admin', 'teacher', 'student'], req: '9' },
         { id: 'gallery', label: 'Results & Gallery', icon: 'fa-images', roles: ['admin', 'teacher', 'student'], req: '8' },
-        { id: 'links', label: 'External Study Hub', icon: 'fa-arrow-up-right-from-square', roles: ['admin', 'teacher', 'student'], req: '9' },
-        { id: 'feedback', label: 'Parent & Student Feedback', icon: 'fa-comments', roles: ['admin', 'teacher', 'student'], req: '10' },
-        { id: 'chatbot', label: 'Chatbot', icon: 'fa-robot', roles: ['admin', 'teacher', 'student'] },
+        { id: 'fees', label: 'Fees & Reminders', icon: 'fa-indian-rupee-sign', roles: ['admin'], req: '2, 5' },
+        { id: 'access', label: 'Access Control', icon: 'fa-user-gear', roles: ['admin'], req: '11' },
+        { id: 'feedback', label: 'Feedback', icon: 'fa-comments', roles: ['admin', 'teacher', 'student'], req: '10' },
+        { id: 'chatbot', label: 'AI Assistant', icon: 'fa-robot', roles: ['admin', 'teacher', 'student'] },
         { id: 'settings', label: 'Settings', icon: 'fa-gear', roles: ['admin', 'developer'] }
     ];
 
@@ -847,13 +847,13 @@
 
     const sidebarNavigationGroups = [
         { id: 'overview', label: 'Overview', items: ['dashboard'] },
-        { id: 'academics', label: 'Academics', items: ['batches', 'students', 'attendance', 'marks'] },
-        { id: 'resources', label: 'Learning Resources', items: ['materials', 'gallery', 'links'] },
-        { id: 'community', label: 'Help & Community', items: ['feedback', 'chatbot'] },
-        { id: 'administration', label: 'Administration', items: ['teachers', 'fees', 'access'] },
-        { id: 'developer-tools', label: 'Developer', items: ['settings'] }
+        { id: 'institute', label: 'Institute', items: ['students', 'batches', 'teachers', 'attendance'] },
+        { id: 'academics', label: 'Academics', items: ['marks', 'materials', 'links', 'gallery'] },
+        { id: 'finance', label: 'Finance & Access', items: ['fees', 'access'] },
+        { id: 'support', label: 'Engagement', items: ['feedback', 'chatbot'] },
+        { id: 'system', label: 'System', items: ['settings'] }
     ];
-    const primaryMenuIds = ['dashboard', 'batches', 'students', 'attendance', 'materials', 'marks', 'fees'];
+    const primaryMenuIds = ['dashboard', 'students', 'batches', 'attendance', 'marks', 'materials', 'fees'];
 
     const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
     const REMEMBER_ME_CREDS_MS = THIRTY_DAYS_MS; // 30 days for Remember Me credentials, matching user manual
