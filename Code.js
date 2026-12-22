@@ -178,7 +178,7 @@ function getDriveRootFolder() {
   if (ownerFolderId) {
     try {
       const ownerFolder = DriveApp.getFolderById(ownerFolderId);
-      const subRootCacheKey = 'DRIVE_FOLDER_ID_subroot_' + ownerFolderId;
+      const subRootCacheKey = ('DRIVE_FOLDER_ID_subroot_' + ownerFolderId).replace(/_+$/g, '');
       const cachedSubRoot = props.getProperty(subRootCacheKey);
       if (cachedSubRoot) {
         try { return DriveApp.getFolderById(cachedSubRoot); } catch (e) { Logger.log('Cached owner subroot gone: ' + e.toString()); }
@@ -224,7 +224,7 @@ function getDriveRootFolder() {
 
 function getDriveSubFolder(subFolderName) {
   const props = PropertiesService.getScriptProperties();
-  const cacheKey = 'DRIVE_FOLDER_ID_' + subFolderName.replace(/[^A-Za-z0-9]/g, '_');
+  const cacheKey = ('DRIVE_FOLDER_ID_' + String(subFolderName || 'default').replace(/[^A-Za-z0-9]+/g, '_')).replace(/_+$/g, '');
   const cachedId = props.getProperty(cacheKey);
   if (cachedId) {
     try { return DriveApp.getFolderById(cachedId); } catch (e) { Logger.log('Cached subfolder gone, recreating: ' + e.toString()); }
