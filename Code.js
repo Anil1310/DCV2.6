@@ -1961,23 +1961,18 @@ function apiSaveDailyAttendance(payload) {
       const updatedAtDate = new Date();
       updatedAt = updatedAtDate.toISOString();
       const markedBy = String(payload.markedBy || role).slice(0, 120);
-      let modifiedExisting = false;
       const appendRows = [];
       entries.forEach(function (entry) {
         const key = JSON.stringify([payload.date, entry.studentId]);
         const row = [payload.date, payload.batchId, entry.studentId, entry.status, markedBy, updatedAtDate];
         if (rowByKey[key] !== undefined) {
-          rows[rowByKey[key]] = row;
-          modifiedExisting = true;
+          const targetRow = 2 + rowByKey[key];
+          sheet.getRange(targetRow, 1, 1, ATTENDANCE_HEADERS.length).setValues([row]);
         } else {
           appendRows.push(row);
         }
       });
-      // Single batch write for modified rows (100x faster than per-row setValues in a loop)
-      if (modifiedExisting && rows.length > 0) {
-        sheet.getRange(2, 1, rows.length, ATTENDANCE_HEADERS.length).setValues(rows);
-      }
-      // Single batch write for appended rows
+      // Single batch write for newly appended rows
       if (appendRows.length) {
         sheet.getRange(sheet.getLastRow() + 1, 1, appendRows.length, ATTENDANCE_HEADERS.length)
           .setValues(appendRows);

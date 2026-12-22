@@ -285,7 +285,7 @@
 
     function getChangedSupabaseTables(prevSnapshot) {
         if (!prevSnapshot || typeof prevSnapshot !== 'object') {
-            return SUPABASE_SYNC_COLLECTIONS.map(function (c) { return c.table; });
+            return [];
         }
         const changed = [];
         SUPABASE_SYNC_COLLECTIONS.forEach(function (col) {

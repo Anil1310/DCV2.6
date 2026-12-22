@@ -139,12 +139,12 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs, onlyT
         if (preserveProtectedTabs && (name === 'external_links' || name === 'Settings_Config')) return;
         if (!ss.getSheetByName(name)) ss.insertSheet(name);
       });
-    }
-    const snapshotSheet = ss.getSheetByName('db_json');
-    if (snapshotSheet) {
-      snapshotSheet.getRange(1, 1).setValue(JSON.stringify(data || {}));
-      formatAndTrimSheet(snapshotSheet, 1, 1, '#0f172a');
-      if (!snapshotSheet.isSheetHidden()) snapshotSheet.hideSheet();
+      const snapshotSheet = ss.getSheetByName('db_json');
+      if (snapshotSheet) {
+        snapshotSheet.getRange(1, 1).setValue(JSON.stringify(data || {}));
+        formatAndTrimSheet(snapshotSheet, 1, 1, '#0f172a');
+        if (!snapshotSheet.isSheetHidden()) snapshotSheet.hideSheet();
+      }
     }
 
     // A. Sync Students Sheet with Passwords and Authorization Status
@@ -528,6 +528,73 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs, onlyT
 }
 
 /**
+ * Writes rows incrementally: only updates cells/rows that actually changed,
+ * appends new rows, and trims deleted trailing rows without clearing unchanged data.
+ */
+function writeSheetIncrementally_(sheet, rows, headerColor) {
+  if (!sheet || !Array.isArray(rows) || !rows.length) return;
+  const numCols = rows[0].length;
+  const existingLastRow = sheet.getLastRow();
+  const existingLastCol = sheet.getLastColumn();
+
+  const normalizeCell = function (v) {
+    if (v instanceof Date) return v.toISOString();
+    return v === null || v === undefined ? '' : String(v);
+  };
+
+  if (existingLastRow < 1 || existingLastCol < numCols) {
+    sheet.clear();
+    sheet.getRange(1, 1, rows.length, numCols).setValues(rows);
+    sheet.getRange(1, 1, 1, numCols).setFontWeight('bold').setBackground(headerColor || '#0f172a').setFontColor('#ffffff');
+    formatAndTrimSheet(sheet, numCols, rows.length, headerColor);
+    return;
+  }
+
+  const existing = sheet.getRange(1, 1, existingLastRow, numCols).getValues();
+  // Check header row first; if header changed, rewrite cleanly
+  let headerChanged = false;
+  for (let c = 0; c < numCols; c++) {
+    if (normalizeCell(existing[0][c]) !== normalizeCell(rows[0][c])) {
+      headerChanged = true;
+      break;
+    }
+  }
+  if (headerChanged) {
+    sheet.clear();
+    sheet.getRange(1, 1, rows.length, numCols).setValues(rows);
+    sheet.getRange(1, 1, 1, numCols).setFontWeight('bold').setBackground(headerColor || '#0f172a').setFontColor('#ffffff');
+    formatAndTrimSheet(sheet, numCols, rows.length, headerColor);
+    return;
+  }
+
+  // Update only changed existing rows
+  const commonCount = Math.min(existing.length, rows.length);
+  for (let r = 1; r < commonCount; r++) {
+    let rowChanged = false;
+    for (let c = 0; c < numCols; c++) {
+      if (normalizeCell(existing[r][c]) !== normalizeCell(rows[r][c])) {
+        rowChanged = true;
+        break;
+      }
+    }
+    if (rowChanged) {
+      sheet.getRange(r + 1, 1, 1, numCols).setValues([rows[r]]);
+    }
+  }
+
+  // Append newly added rows
+  if (rows.length > existing.length) {
+    const newRows = rows.slice(existing.length);
+    sheet.getRange(existing.length + 1, 1, newRows.length, numCols).setValues(newRows);
+  }
+
+  // Remove deleted trailing rows
+  if (existing.length > rows.length) {
+    sheet.deleteRows(rows.length + 1, existing.length - rows.length);
+  }
+}
+
+/**
  * Incrementally syncs only the specified changed tables from Supabase to Google Sheets.
  */
 function apiSyncChangedTablesToSheets(tables) {
@@ -538,7 +605,107 @@ function apiSyncChangedTablesToSheets(tables) {
     if (!ss) return { success: false, error: 'Database sheet unavailable' };
     const sbData = loadFromSupabase_();
     if (!sbData) return { success: false, error: 'Could not read from Supabase' };
-    syncReadableSheets(ss, sbData, true, false, tableList);
+
+    const lower = tableList.map(function (t) { return String(t || '').toLowerCase(); });
+    const has = function (name) { return lower.indexOf(name) !== -1; };
+
+    if (has('students')) {
+      let stuSheet = ss.getSheetByName('students') || ss.insertSheet('students');
+      const headers = ['Roll No', 'Student Name', 'Login Password', 'Access Status', 'Parent Name', 'Contact Phone', 'Total Fee (INR)', 'Paid Fee (INR)', 'Pending Dues (INR)', 'Fee Due Date', 'Last Reminder Sent', 'Admission Date', 'Monthly Fee (INR)', 'Profile Photo URL'];
+      const rows = [headers];
+      (sbData.students || []).forEach(function (s) {
+        const balance = (s.totalFee || 0) - (s.paidFee || 0);
+        rows.push([
+          s.roll || s.id || '', s.name || '', s.password || 'password123', s.status || 'Active',
+          s.parentName || '', s.phone || '', s.totalFee || 0, s.paidFee || 0, balance,
+          s.dueDate || 'Fully Paid', s.lastReminder || '-', s.admissionDate || '', s.monthlyFee || 0, s.photo || ''
+        ]);
+      });
+      writeSheetIncrementally_(stuSheet, rows, '#0f172a');
+    }
+
+    if (has('teachers')) {
+      let teachSheet = ss.getSheetByName('teachers') || ss.insertSheet('teachers');
+      const trHeaders = ['Teacher ID', 'Teacher Name', 'Login Email', 'Login Password', 'Access Status', 'Assigned Subject', 'Qualification', 'Experience', 'Phone', 'Specialization', 'Profile Bio', 'Profile Photo URL'];
+      const trRows = [trHeaders];
+      (sbData.teachers || []).forEach(function (t) {
+        trRows.push([
+          t.id || '', t.name || '', t.email || '', t.password || 'teacher123', t.status || 'Active',
+          t.subject || '', t.qualification || '', t.experience || '', t.phone || '',
+          t.specialization || '', t.bio || '', t.photo || ''
+        ]);
+      });
+      writeSheetIncrementally_(teachSheet, trRows, '#1e3a8a');
+    }
+
+    if (has('batches')) {
+      let batchSheet = ss.getSheetByName('batches') || ss.insertSheet('batches');
+      const bHeaders = ['Batch ID', 'Batch Name', 'Subjects', 'Schedule', 'Classroom Hall', 'Lead Faculty', 'Student Count'];
+      const bRows = [bHeaders];
+      (sbData.batches || []).forEach(function (b) {
+        bRows.push([b.id || '', b.name || '', b.subject || '', b.schedule || '', b.room || '', b.teacher || '', (b.studentIds || []).length]);
+      });
+      writeSheetIncrementally_(batchSheet, bRows, '#4338ca');
+    }
+
+    if (has('tests') || has('marks') || has('fees')) {
+      let testSheet = ss.getSheetByName('offline_tests') || ss.insertSheet('offline_tests');
+      const tHeaders = ['Test ID', 'Test Title', 'Batch Name', 'Subject', 'Date', 'Max Marks', 'Duration', 'Room', 'Status'];
+      const tRows = [tHeaders];
+      (sbData.offlineTests || []).forEach(function (t) {
+        tRows.push([t.id || '', t.title || '', t.batchName || '', t.subject || '', t.date || '', t.maxMarks || 0, t.duration || '', t.room || '', t.status || '']);
+      });
+      writeSheetIncrementally_(testSheet, tRows, '#047857');
+    }
+
+    if (has('feedback')) {
+      let fbSheet = ss.getSheetByName('feedbacks') || ss.insertSheet('feedbacks');
+      const fbHeaders = ['Feedback ID', 'Student Name', 'Student Roll', 'Batch', 'Rating (1-5)', 'Feedback Type', 'Comment', 'Date'];
+      const fbRows = [fbHeaders];
+      (sbData.feedbacks || []).forEach(function (f) {
+        fbRows.push([f.id || '', f.studentName || '', f.studentRoll || '', f.batch || '', f.rating || 5, f.type || '', f.comment || '', f.date || '']);
+      });
+      writeSheetIncrementally_(fbSheet, fbRows, '#b45309');
+    }
+
+    if (has('materials')) {
+      let matSheet = ss.getSheetByName('materials') || ss.insertSheet('materials');
+      const mHeaders = ['Material ID', 'Title', 'Subject', 'Batch', 'Type', 'Download URL', 'Upload Date', 'File Size'];
+      const mRows = [mHeaders];
+      (sbData.materials || []).forEach(function (m) {
+        mRows.push([m.id || '', m.title || '', m.subject || '', m.batch || '', m.type || '', m.downloadUrl || m.driveUrl || '', m.uploadDate || '', m.size || '']);
+      });
+      writeSheetIncrementally_(matSheet, mRows, '#7c2d12');
+    }
+
+    if (has('attendance')) {
+      let attendanceSheet = ss.getSheetByName(ATTENDANCE_SHEET_NAME) || ss.insertSheet(ATTENDANCE_SHEET_NAME);
+      const isWiped = Boolean(sbData.settings && (sbData.settings.dummyDataWiped === true || sbData.settings.dummyDataWiped === 'true'));
+      const latestByDayStudent = {};
+      (sbData.attendanceRecords || []).forEach(function (r) {
+        if (!r || !r.date) return;
+        const markedBy = String(r.markedBy || r.marked_by || '');
+        if (isWiped && markedBy === '[DEMO] Seed data') return;
+        const dateStr = normalizeAttendanceDate_(r.date);
+        const batchId = String(r.batchId || r.batch_id || '');
+        const studentId = String(r.studentId || r.student_id || '');
+        const status = String(r.status || 'Present');
+        if (!dateStr || !batchId || !studentId) return;
+        const key = dateStr + '|' + studentId;
+        const tsVal = r.updatedAt || r.updated_at ? new Date(r.updatedAt || r.updated_at) : new Date(0);
+        const tsMs = isNaN(tsVal.getTime()) ? 0 : tsVal.getTime();
+        if (!latestByDayStudent[key] || tsMs >= latestByDayStudent[key].tsMs) {
+          latestByDayStudent[key] = {
+            tsMs: tsMs,
+            row: [dateStr, batchId, studentId, status, markedBy, tsMs > 0 ? tsVal : new Date()]
+          };
+        }
+      });
+      const attRows = [ATTENDANCE_HEADERS].concat(Object.keys(latestByDayStudent).map(function (k) { return latestByDayStudent[k].row; }));
+      writeSheetIncrementally_(attendanceSheet, attRows, '#4f46e5');
+      formatAttendanceTimestampColumn_(attendanceSheet);
+    }
+
     return { success: true, syncedTables: tableList };
   } catch (err) {
     return { success: false, error: err.message || String(err) };
