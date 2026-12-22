@@ -4894,10 +4894,24 @@ window.DIVINE_PAGE_BACKENDS = {
             });
 
             if (!state.settings || typeof state.settings !== 'object' || Array.isArray(state.settings)) state.settings = {};
+            Object.keys(state.settings).forEach(function (k) {
+                if (/_+$/.test(k)) delete state.settings[k];
+            });
             if (!state.activeTab) state.activeTab = 'dashboard';
         } catch (err) {
             console.warn('normalizeAppCollections exception caught safely:', err);
         }
+    }
+
+    function stripAppsScriptReservedKeys(value) {
+        if (value === null || typeof value !== 'object') return value;
+        if (Array.isArray(value)) return value.map(stripAppsScriptReservedKeys);
+        const clean = {};
+        Object.keys(value).forEach(function (key) {
+            if (/_+$/.test(key)) return;
+            clean[key] = stripAppsScriptReservedKeys(value[key]);
+        });
+        return clean;
     }
 
     /********************************************************************
@@ -4960,11 +4974,12 @@ window.DIVINE_PAGE_BACKENDS = {
                 return { synced: true };
             });
         } else if (hasAppsScriptBridge) {
+            const safeSyncPayload = stripAppsScriptReservedKeys(state);
             manualSyncPromise = new Promise(function (resolve, reject) {
                 google.script.run
                     .withSuccessHandler(resolve)
                     .withFailureHandler(reject)
-                    .apiSyncAllData(state);
+                    .apiSyncAllData(safeSyncPayload);
             }).then(function (result) {
                 if (!result || result.success !== true) {
                     throw new Error(result && result.error || 'Cloud sync is not available.');
