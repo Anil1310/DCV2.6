@@ -28,7 +28,7 @@ else
     exit 1
 fi
 
-DEPLOYMENT_ID="AKfycbySJOW4-AlwDHziPVoLCsz-X3LAf9CWurzGsJtyyxa4qIi7n9yh-A3lLatRUsOaN_sf"
+DEPLOYMENT_ID="AKfycbzlbJUklVvhuJzIDoWv3a3CXY4trX435BiGD1JGIOeuYJC7PiR5lqI15Ymz0kFEpf0P"
 TIMESTAMP=$(date "+%Y-%m-%d %H:%M:%S")
 
 echo "📦 1. Pushing files to Google Apps Script..."

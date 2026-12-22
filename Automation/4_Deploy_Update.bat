@@ -10,7 +10,7 @@ echo installed Android APKs and web apps without reinstalling!
 echo ======================================================================
 echo.
 
-set DEPLOYMENT_ID=AKfycbySJOW4-AlwDHziPVoLCsz-X3LAf9CWurzGsJtyyxa4qIi7n9yh-A3lLatRUsOaN_sf
+set DEPLOYMENT_ID=AKfycbzlbJUklVvhuJzIDoWv3a3CXY4trX435BiGD1JGIOeuYJC7PiR5lqI15Ymz0kFEpf0P
 
 echo 1. Pushing files to Google Apps Script...
 call npx @google/clasp push
