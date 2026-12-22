@@ -8788,11 +8788,11 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                         <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">All student, batch, and test records sync to Cloud automatically. The Cloud button refreshes app data in real-time.</p>
                                     </div>
                                     <div class="relative shrink-0 w-11 h-6">
-                                        <input type="checkbox" id="set-supabaseEnabled" ${s.supabaseEnabled === true ? 'checked' : ''} class="peer absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer" aria-label="Enable Primary Cloud Database">
+                                        <input type="checkbox" id="set-supabaseEnabled" ${s.supabaseEnabled === true ? 'checked' : ''} onchange="handleSettingsAutoSave(this)" class="peer absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer" aria-label="Enable Primary Cloud Database">
                                         <span class="absolute inset-0 bg-slate-300 dark:bg-slate-600 rounded-full transition-colors duration-200 peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:bg-white after:rounded-full after:shadow-sm after:transition-transform after:duration-200 peer-checked:after:translate-x-5"></span>
                                     </div>
                                 </label>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 ${!s.supabaseEnabled ? 'opacity-50 pointer-events-none' : ''}">
+                                <div id="set-supabase-fields-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-3 ${!s.supabaseEnabled ? 'opacity-50 pointer-events-none' : ''}">
                                     ${inputField('supabaseUrl', 'Cloud Project URL', s.supabaseUrl, 'text', 'https:/' + '/abcdef.supabase.co')}
                                     ${inputField('supabaseKey', 'Cloud Access Key', s.supabaseKey, 'text', 'eyJ...access key')}
                                 </div>
@@ -8823,7 +8823,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                         <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">When enabled, Admin, Teachers, and Students see Chatbot in the navigation and can connect their own Google AI Studio Gemini key for study and portal help. Private student records are not sent to Gemini.</p>
                                     </div>
                                     <div class="relative shrink-0 w-11 h-6">
-                                        <input type="checkbox" id="set-chatbotEnabled" ${isChatbotEnabled() ? 'checked' : ''} class="peer absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer" aria-label="Enable Gemini Help Chatbot">
+                                        <input type="checkbox" id="set-chatbotEnabled" ${isChatbotEnabled() ? 'checked' : ''} onchange="handleSettingsAutoSave(this)" class="peer absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer" aria-label="Enable Gemini Help Chatbot">
                                         <span class="absolute inset-0 bg-slate-300 dark:bg-slate-600 rounded-full transition-colors duration-200 peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:bg-white after:rounded-full after:shadow-sm after:transition-transform after:duration-200 peer-checked:after:translate-x-5"></span>
                                     </div>
                                 </label>
@@ -8851,7 +8851,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                         <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">ON = requirement tags appear in page headers (development view). <strong>Turn OFF before showing the portal to a client</strong> — headers then show clean titles only.</p>
                                     </div>
                                     <div class="relative shrink-0 w-11 h-6">
-                                        <input type="checkbox" id="set-showRequirementLabels" ${shouldShowReqLabels() ? 'checked' : ''} class="peer absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer" aria-label="Show Requirement Labels">
+                                        <input type="checkbox" id="set-showRequirementLabels" ${shouldShowReqLabels() ? 'checked' : ''} onchange="handleSettingsAutoSave(this)" class="peer absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer" aria-label="Show Requirement Labels">
                                         <span class="absolute inset-0 bg-slate-300 dark:bg-slate-600 rounded-full transition-colors duration-200 peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:bg-white after:rounded-full after:shadow-sm after:transition-transform after:duration-200 peer-checked:after:translate-x-5"></span>
                                     </div>
                                 </label>
@@ -8876,7 +8876,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                         <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">ON = Admin sees a 🗑 Delete button on each Feedback Wall card. <strong>Turn OFF to hide it</strong> (e.g. for client handover).</p>
                                     </div>
                                     <div class="relative shrink-0 w-11 h-6">
-                                        <input type="checkbox" id="set-allowAdminFeedbackDelete" ${canAdminDeleteFeedback() ? 'checked' : ''} class="peer absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer" aria-label="Allow Admin Feedback Delete">
+                                        <input type="checkbox" id="set-allowAdminFeedbackDelete" ${canAdminDeleteFeedback() ? 'checked' : ''} onchange="handleSettingsAutoSave(this)" class="peer absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer" aria-label="Allow Admin Feedback Delete">
                                         <span class="absolute inset-0 bg-slate-300 dark:bg-slate-600 rounded-full transition-colors duration-200 peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:bg-white after:rounded-full after:shadow-sm after:transition-transform after:duration-200 peer-checked:after:translate-x-5"></span>
                                     </div>
                                 </label>
@@ -8887,7 +8887,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                         <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">ON = Admin sees a 🗑 Delete button on each External Study Material card. <strong>Turn OFF to hide it</strong> (e.g. for client handover).</p>
                                     </div>
                                     <div class="relative shrink-0 w-11 h-6">
-                                        <input type="checkbox" id="set-allowAdminLinkDelete" ${canAdminDeleteLinks() ? 'checked' : ''} class="peer absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer" aria-label="Allow Admin Study Link Delete">
+                                        <input type="checkbox" id="set-allowAdminLinkDelete" ${canAdminDeleteLinks() ? 'checked' : ''} onchange="handleSettingsAutoSave(this)" class="peer absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer" aria-label="Allow Admin Study Link Delete">
                                         <span class="absolute inset-0 bg-slate-300 dark:bg-slate-600 rounded-full transition-colors duration-200 peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:bg-white after:rounded-full after:shadow-sm after:transition-transform after:duration-200 peer-checked:after:translate-x-5"></span>
                                     </div>
                                 </label>
@@ -9188,9 +9188,14 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
 
         if (typeof google === 'undefined' || !google.script || !google.script.run) {
             state.settings.sheetsMirrorEnabled = enable;
+            saveStateLocally(true, true);
+            savePersistentSettingsToLocal();
+            if (typeof supabaseSyncSettings === 'function') {
+                Promise.resolve(supabaseSyncSettings(state.settings)).catch(function () {});
+            }
             showToast(enable
-                ? 'Google Sheets Cloud Backup enabled (preview mode).'
-                : 'Google Sheets Cloud Backup disabled (preview mode).', 'info');
+                ? 'Google Sheets Cloud Backup enabled and saved.'
+                : 'Google Sheets Cloud Backup disabled and saved.', 'success');
             return;
         }
 
@@ -10382,7 +10387,17 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                 }
                 state.settings[key] = value;
             }
-            savedLabel = key === 'demoLoginEnabled' ? 'Demo login buttons' : key;
+            if (key === 'supabaseEnabled') {
+                const wrap = document.getElementById('set-supabase-fields-wrap');
+                if (wrap) {
+                    wrap.classList.toggle('opacity-50', !state.settings.supabaseEnabled);
+                    wrap.classList.toggle('pointer-events-none', !state.settings.supabaseEnabled);
+                }
+            }
+            savedLabel = key === 'demoLoginEnabled' ? 'Demo login buttons'
+                : key === 'supabaseEnabled' ? 'Primary Cloud Database'
+                : key === 'chatbotEnabled' ? 'Portal Chatbot'
+                : key;
         } else {
             return;
         }
