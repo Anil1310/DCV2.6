@@ -2163,6 +2163,7 @@ window.DIVINE_PAGE_BACKENDS = {
             }
         }
 
+        const prevSnapshot = typeof getSupabaseSyncSnapshot === 'function' ? getSupabaseSyncSnapshot() : null;
         const changedTables = getChangedSupabaseTables(prevSnapshot);
         rememberSupabaseSyncSnapshot();
         return { synced: true, changedTables: changedTables };
