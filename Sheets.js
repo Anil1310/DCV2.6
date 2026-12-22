@@ -83,16 +83,16 @@ function formatAndTrimSheet(sheet, numColumns, numRows, headerColor, tabColor) {
       sheet.deleteRows(neededRows + 2, maxRows - (neededRows + 1));
     }
 
-    // 4. Set entire active range to Calibri, Font Size 10
+    // 4. Set entire active range to Calibri, Font Size 8
     const fullRange = sheet.getRange(1, 1, Math.min(sheet.getMaxRows(), neededRows + 1), numColumns);
     fullRange.setFontFamily('Calibri');
-    fullRange.setFontSize(10);
+    fullRange.setFontSize(8);
     fullRange.setVerticalAlignment('middle');
 
-    // 5. Header row styling (Calibri, Size 10, Bold, Header Background, White Text)
+    // 5. Header row styling (Calibri, Size 8, Bold, Header Background, White Text)
     const headerRange = sheet.getRange(1, 1, 1, numColumns);
     headerRange.setFontFamily('Calibri');
-    headerRange.setFontSize(10);
+    headerRange.setFontSize(8);
     headerRange.setFontWeight('bold');
     if (headerColor) {
       headerRange.setBackground(headerColor);
