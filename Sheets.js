@@ -677,9 +677,72 @@ function apiSyncChangedTablesToSheets(tables) {
       writeSheetIncrementally_(matSheet, mRows, '#7c2d12');
     }
 
+    if (has('gallery')) {
+      let galSheet = ss.getSheetByName('gallery') || ss.insertSheet('gallery');
+      const gHeaders = ['Banner ID', 'Title', 'Category', 'Date', 'Caption', 'Badge / AIR Rank', 'Image URL'];
+      const gRows = [gHeaders];
+      (sbData.gallery || []).forEach(function (g) {
+        gRows.push([
+          g.id || '',
+          g.title || '',
+          g.category || '',
+          g.date || '',
+          g.caption || '',
+          g.badge || '',
+          g.imageUrl || ''
+        ]);
+      });
+      writeSheetIncrementally_(galSheet, gRows, '#db2777');
+    }
+
+    if (has('links') || has('external_links')) {
+      let linkSheet = ss.getSheetByName('external_links') || ss.insertSheet('external_links');
+      const lHeaders = ['Link ID', 'Resource Title', 'Provider / Portal', 'Subject Tag', 'External URL', 'Google Drive Shortcut Link', 'Description', 'Date Added'];
+      const lRows = [lHeaders];
+      (sbData.externalLinks || []).forEach(function (l) {
+        lRows.push([
+          l.id || '',
+          l.title || '',
+          l.provider || '',
+          l.subject || '',
+          l.url || '',
+          l.driveUrl || '',
+          l.description || '',
+          l.dateAdded || ''
+        ]);
+      });
+      writeSheetIncrementally_(linkSheet, lRows, '#4f46e5');
+    }
+
+    if (has('notifications')) {
+      let notifSheet = ss.getSheetByName('notifications') || ss.insertSheet('notifications');
+      const nHeaders = ['ID', 'Title', 'Message', 'Time', 'Type', 'Target Role', 'Action Tab', 'Batch', 'Read'];
+      const nRows = [nHeaders];
+      (sbData.notifications || []).forEach(function (n) {
+        nRows.push([
+          n.id || '',
+          n.title || '',
+          n.message || '',
+          n.time || '',
+          n.type || 'info',
+          n.targetRole || n.target_role || 'all',
+          n.actionTab || n.action_tab || '',
+          n.batchName || n.batch_name || '',
+          Boolean(n.read)
+        ]);
+      });
+      writeSheetIncrementally_(notifSheet, nRows, '#0ea5e9');
+    }
+
+    if ((has('settings') || has('settings_config')) && sbData.settings) {
+      let setSheet = ss.getSheetByName('Settings_Config') || ss.insertSheet('Settings_Config');
+      const sHeaders = ['Setting Parameter', 'Configured Value', 'Description'];
+      const sRows = [sHeaders].concat(getDefaultSettingsConfigRows_(sbData.settings || getDefaultSeedData().settings));
+      writeSheetIncrementally_(setSheet, sRows, '#334155');
+    }
+
     if (has('attendance')) {
       let attendanceSheet = ss.getSheetByName(ATTENDANCE_SHEET_NAME) || ss.insertSheet(ATTENDANCE_SHEET_NAME);
-      const isWiped = Boolean(sbData.settings && (sbData.settings.dummyDataWiped === true || sbData.settings.dummyDataWiped === 'true'));
       const latestByDayStudent = {};
       (sbData.attendanceRecords || []).forEach(function (r) {
         if (!r || !r.date) return;
