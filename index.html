@@ -6921,11 +6921,19 @@ window.DIVINE_PAGE_BACKENDS = {
         const stu = state.students.find(s => s.id === stuId);
         if (batch && stu) {
             if (!Array.isArray(batch.studentIds)) batch.studentIds = [];
-            if (!batch.studentIds.includes(stu.id)) {
+            if (!batch.studentIds.some(id => String(id) === String(stu.id))) {
                 batch.studentIds.push(stu.id);
             }
+            batch.student_ids = batch.studentIds.slice();
             stu.batchId = batch.id;
-            saveStateLocally();
+            saveStateLocally(true, true);
+            if (typeof syncPendingDataToSupabase === 'function') {
+                syncPendingDataToSupabase().then(function (r) {
+                    if (r && r.synced && typeof updateSyncBadge === 'function') {
+                        updateSyncBadge('✓ Cloud Synced', 'success');
+                    }
+                }).catch(function () {});
+            }
             if (typeof google !== 'undefined' && google.script && google.script.run) {
                 google.script.run.apiSyncAllData(state);
             }
@@ -7208,9 +7216,16 @@ window.DIVINE_PAGE_BACKENDS = {
         if (stu && String(stu.batchId || '') === String(batchId)) {
             stu.batchId = '';
         }
-        saveStateLocally();
+        saveStateLocally(true, true);
         if (typeof syncPendingDataToSupabase === 'function') {
-            syncPendingDataToSupabase().catch(function () {});
+            syncPendingDataToSupabase().then(function (r) {
+                if (r && r.synced && typeof updateSyncBadge === 'function') {
+                    updateSyncBadge('✓ Cloud Synced', 'success');
+                }
+            }).catch(function () {});
+        }
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run.apiSyncAllData(state);
         }
         closeModal();
         renderMainContent();
