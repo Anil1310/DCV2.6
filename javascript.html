@@ -2564,7 +2564,7 @@
                                                                 </button>
                                                                 ` : ''}
                                                                 ${state.currentRole === 'admin' || state.currentRole === 'developer' ? `
-                                                                <button onclick="confirmRemoveStudent('${stu.id}', '${batch.id}')" title="Remove student & mark Inactive (Admin only)" class="text-xs text-rose-500 hover:text-white hover:bg-rose-500 px-2 py-1 rounded-lg border border-rose-200 transition flex items-center gap-1">
+                                                                <button onclick="executeRemoveFromBatch('${batch.id}', '${stu.id}')" title="Remove student from this batch only (keep in Students DB)" class="text-xs text-rose-500 hover:text-white hover:bg-rose-500 px-2 py-1 rounded-lg border border-rose-200 transition flex items-center gap-1">
                                                                     <i class="fa-solid fa-user-minus"></i>
                                                                     <span class="hidden sm:inline">Remove</span>
                                                                 </button>
