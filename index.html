@@ -2147,8 +2147,27 @@ window.DIVINE_PAGE_BACKENDS = {
      * SUPABASE DATA LOADING - Load all tables from Supabase into state
      * Used when Supabase Database is enabled as primary data source.
      ********************************************************************/
+    function compareIdsAsc(a, b) {
+        const sa = String(a == null ? '' : a).trim();
+        const sb = String(b == null ? '' : b).trim();
+        return sa.localeCompare(sb, undefined, { numeric: true, sensitivity: 'base' });
+    }
+
+    function sortRowsByIdAsc(rows) {
+        if (!Array.isArray(rows)) return rows;
+        return rows.slice().sort(function (a, b) {
+            const idA = a && (a.id != null ? a.id : (a.roll != null ? a.roll : a.setting_parameter));
+            const idB = b && (b.id != null ? b.id : (b.roll != null ? b.roll : b.setting_parameter));
+            return compareIdsAsc(idA, idB);
+        });
+    }
+
     async function supabaseLoadTable(tableName, altTable) {
-        let response = await supabaseFetch(tableName + '?select=*');
+        const orderCol = tableName === 'settings_config' ? 'setting_parameter' : 'id';
+        let response = await supabaseFetch(tableName + '?select=*&order=' + encodeURIComponent(orderCol) + '.asc');
+        if (!response.ok) {
+            response = await supabaseFetch(tableName + '?select=*');
+        }
         if (!response.ok && altTable) {
             response = await supabaseFetch(altTable + '?select=*');
         }
@@ -2156,7 +2175,8 @@ window.DIVINE_PAGE_BACKENDS = {
             const details = await response.text().catch(function () { return ''; });
             throw new Error('Failed to load ' + tableName + ' (HTTP ' + response.status + ')' + (details ? ': ' + details : ''));
         }
-        return await response.json();
+        const rows = await response.json();
+        return Array.isArray(rows) ? sortRowsByIdAsc(rows) : rows;
     }
 
     async function loadDataFromSupabase() {
@@ -2179,9 +2199,9 @@ window.DIVINE_PAGE_BACKENDS = {
                 const rawData = await supabaseLoadTable(tableName, config.altTable);
                 if (Array.isArray(rawData)) {
                     // Transform each row from snake_case → camelCase
-                    const transformed = rawData.map(function(row) {
+                    const transformed = sortRowsByIdAsc(rawData.map(function(row) {
                         return supabaseRowToAppFormat(row, config);
-                    });
+                    }));
                     const currentRows = Array.isArray(state[config.stateKey]) ? state[config.stateKey] : [];
                     if (transformed.length === 0) {
                         emptyTables.push(tableName);
@@ -6419,7 +6439,7 @@ window.DIVINE_PAGE_BACKENDS = {
             if (!q) return true;
             return [s.id, s.roll, s.name, s.parentName, s.phone, batch ? batch.name : '']
                 .some(v => String(v || '').toLowerCase().includes(q));
-        });
+        }).sort((a, b) => String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true, sensitivity: 'base' }));
 
         return `
             <div class="fade-in space-y-5">
