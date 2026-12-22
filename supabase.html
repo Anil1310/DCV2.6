@@ -283,6 +283,39 @@
         return record.id != null ? String(record.id) : '';
     }
 
+    function getChangedSupabaseTables(prevSnapshot) {
+        if (!prevSnapshot || typeof prevSnapshot !== 'object') {
+            return SUPABASE_SYNC_COLLECTIONS.map(function (c) { return c.table; });
+        }
+        const changed = [];
+        SUPABASE_SYNC_COLLECTIONS.forEach(function (col) {
+            const prevIdsObj = prevSnapshot[col.stateKey] || {};
+            const currRecords = state[col.stateKey] || [];
+            const currIdsObj = {};
+            let isDirty = false;
+            currRecords.forEach(function (record) {
+                const idKey = getSupabaseRecordId(record, col.stateKey);
+                if (!idKey) return;
+                const fp = supabaseStableFingerprint(record);
+                currIdsObj[idKey] = fp;
+                if (prevIdsObj[idKey] !== fp) isDirty = true;
+            });
+            if (!isDirty) {
+                const prevKeys = Object.keys(prevIdsObj);
+                for (let i = 0; i < prevKeys.length; i++) {
+                    if (!(prevKeys[i] in currIdsObj)) {
+                        isDirty = true;
+                        break;
+                    }
+                }
+            }
+            if (isDirty && changed.indexOf(col.table) === -1) {
+                changed.push(col.table);
+            }
+        });
+        return changed;
+    }
+
     function rememberSupabaseSyncSnapshot() {
         const snapshot = {};
         SUPABASE_SYNC_COLLECTIONS.forEach(function (col) {
@@ -836,8 +869,9 @@
             }
         }
 
+        const changedTables = getChangedSupabaseTables(prevSnapshot);
         rememberSupabaseSyncSnapshot();
-        return { synced: true };
+        return { synced: true, changedTables: changedTables };
     }
 
     function autoSyncToSupabase() {
@@ -847,8 +881,14 @@
             syncPendingDataToSupabase().then(function (result) {
                 if (result && result.synced) {
                     updateSyncBadge('✓ Cloud Synced', 'success');
-                    if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsBackup === 'function') {
-                        triggerAppsScriptSheetsBackup(true, false);
+                    if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsSync === 'function') {
+                        let tablesToSync = Array.isArray(result.changedTables) ? result.changedTables.slice() : [];
+                        if (window._lastAttendanceSheetSyncAt && (Date.now() - window._lastAttendanceSheetSyncAt < 5000)) {
+                            tablesToSync = tablesToSync.filter(function (t) { return t !== 'attendance'; });
+                        }
+                        if (tablesToSync.length > 0) {
+                            triggerAppsScriptSheetsSync({ action: 'sync_changed_tables', tables: tablesToSync }, false);
+                        }
                     }
                 }
             }).catch(function (error) {

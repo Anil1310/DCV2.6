@@ -92,6 +92,14 @@ function doPost(e) {
       const res = apiBackupSupabaseToSheets();
       return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
     }
+    if (act === 'sync_attendance_entries') {
+      const res = apiSaveDailyAttendance(body);
+      return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+    }
+    if (act === 'sync_changed_tables') {
+      const res = apiSyncChangedTablesToSheets(body.tables || []);
+      return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+    }
     if (act === 'set_sheets_mirror') {
       const enable = body.enable === true;
       if (enable) {

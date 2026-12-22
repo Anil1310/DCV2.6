@@ -796,8 +796,16 @@
                 if (typeof updateSyncBadge === 'function') {
                     updateSyncBadge('✓ Cloud Synced', 'success');
                 }
-                if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsBackup === 'function') {
-                    triggerAppsScriptSheetsBackup(true, false);
+                if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsSync === 'function') {
+                    window._lastAttendanceSheetSyncAt = Date.now();
+                    triggerAppsScriptSheetsSync({
+                        action: 'sync_attendance_entries',
+                        date: state.attendanceDate,
+                        batchId: state.attendanceBatchId,
+                        markedBy: payload.markedBy,
+                        role: state.currentRole,
+                        entries: entries
+                    }, false);
                 }
             }).catch(function (err) {
                 showToast('Attendance could not sync to DB.', 'error');

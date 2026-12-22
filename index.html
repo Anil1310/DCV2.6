@@ -1617,6 +1617,39 @@ window.DIVINE_PAGE_BACKENDS = {
         return 'DIVINE_SUPABASE_SYNC_SNAPSHOT_' + supabaseStableFingerprint(getSupabaseApiUrl());
     }
 
+    function getChangedSupabaseTables(prevSnapshot) {
+        if (!prevSnapshot || typeof prevSnapshot !== 'object') {
+            return SUPABASE_SYNC_COLLECTIONS.map(function (c) { return c.table; });
+        }
+        const changed = [];
+        SUPABASE_SYNC_COLLECTIONS.forEach(function (col) {
+            const prevIdsObj = prevSnapshot[col.stateKey] || {};
+            const currRecords = state[col.stateKey] || [];
+            const currIdsObj = {};
+            let isDirty = false;
+            currRecords.forEach(function (record) {
+                const idKey = getSupabaseRecordId(record, col.stateKey);
+                if (!idKey) return;
+                const fp = supabaseStableFingerprint(record);
+                currIdsObj[idKey] = fp;
+                if (prevIdsObj[idKey] !== fp) isDirty = true;
+            });
+            if (!isDirty) {
+                const prevKeys = Object.keys(prevIdsObj);
+                for (let i = 0; i < prevKeys.length; i++) {
+                    if (!(prevKeys[i] in currIdsObj)) {
+                        isDirty = true;
+                        break;
+                    }
+                }
+            }
+            if (isDirty && changed.indexOf(col.table) === -1) {
+                changed.push(col.table);
+            }
+        });
+        return changed;
+    }
+
     function rememberSupabaseSyncSnapshot() {
         const snapshot = {};
         ['batches', 'students', 'teachers', 'materials', 'offlineTests'].forEach(function (key) {
@@ -2130,8 +2163,9 @@ window.DIVINE_PAGE_BACKENDS = {
             }
         }
 
+        const changedTables = getChangedSupabaseTables(prevSnapshot);
         rememberSupabaseSyncSnapshot();
-        return { synced: true };
+        return { synced: true, changedTables: changedTables };
     }
 
     function autoSyncToSupabase() {
@@ -2141,8 +2175,14 @@ window.DIVINE_PAGE_BACKENDS = {
             syncPendingDataToSupabase().then(function (result) {
                 if (result && result.synced) {
                     updateSyncBadge('✓ Cloud Synced', 'success');
-                    if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsBackup === 'function') {
-                        triggerAppsScriptSheetsBackup(true, false);
+                    if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsSync === 'function') {
+                        let tablesToSync = Array.isArray(result.changedTables) ? result.changedTables.slice() : [];
+                        if (window._lastAttendanceSheetSyncAt && (Date.now() - window._lastAttendanceSheetSyncAt < 5000)) {
+                            tablesToSync = tablesToSync.filter(function (t) { return t !== 'attendance'; });
+                        }
+                        if (tablesToSync.length > 0) {
+                            triggerAppsScriptSheetsSync({ action: 'sync_changed_tables', tables: tablesToSync }, false);
+                        }
                     }
                 }
             }).catch(function (error) {
@@ -3658,8 +3698,16 @@ window.DIVINE_PAGE_BACKENDS = {
                 if (typeof updateSyncBadge === 'function') {
                     updateSyncBadge('✓ Cloud Synced', 'success');
                 }
-                if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsBackup === 'function') {
-                    triggerAppsScriptSheetsBackup(true, false);
+                if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsSync === 'function') {
+                    window._lastAttendanceSheetSyncAt = Date.now();
+                    triggerAppsScriptSheetsSync({
+                        action: 'sync_attendance_entries',
+                        date: state.attendanceDate,
+                        batchId: state.attendanceBatchId,
+                        markedBy: payload.markedBy,
+                        role: state.currentRole,
+                        entries: entries
+                    }, false);
                 }
             }).catch(function (err) {
                 showToast('Attendance could not sync to DB.', 'error');
@@ -13394,20 +13442,17 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
     const GAS_WEBAPP_EXEC_URL = 'https://script.google.com/macros/s/AKfycbzlbJUklVvhuJzIDoWv3a3CXY4trX435BiGD1JGIOeuYJC7PiR5lqI15Ymz0kFEpf0P/exec';
     let gasSheetsBackupTimer = null;
 
-    function triggerAppsScriptSheetsBackup(enable, immediate) {
+    function triggerAppsScriptSheetsSync(payload, immediate) {
         if (typeof google !== 'undefined' && google.script && google.script.run) return;
         const run = function () {
-            const payload = enable
-                ? { action: 'backup_supabase_to_sheets' }
-                : { action: 'set_sheets_mirror', enable: false };
             fetch(GAS_WEBAPP_EXEC_URL, {
                 method: 'POST',
                 mode: 'no-cors',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify(payload)
             }).then(function () {
-                if (enable && typeof updateSyncBadge === 'function') {
-                    updateSyncBadge('✓ Sheets Backed Up', 'success');
+                if (typeof updateSyncBadge === 'function') {
+                    updateSyncBadge('✓ Sheets Synced', 'success');
                 }
             }).catch(function (err) {
                 console.warn('[Sheets Backup] Background request error:', err);
@@ -13418,7 +13463,14 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
             return;
         }
         if (gasSheetsBackupTimer) clearTimeout(gasSheetsBackupTimer);
-        gasSheetsBackupTimer = setTimeout(run, 1500);
+        gasSheetsBackupTimer = setTimeout(run, 1200);
+    }
+
+    function triggerAppsScriptSheetsBackup(enable, immediate) {
+        const payload = enable
+            ? { action: 'backup_supabase_to_sheets' }
+            : { action: 'set_sheets_mirror', enable: false };
+        triggerAppsScriptSheetsSync(payload, immediate);
     }
 
     function handleSheetsBackupToggle(toggle) {

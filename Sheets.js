@@ -118,22 +118,37 @@ function formatAndTrimSheet(sheet, numColumns, numRows, headerColor, tabColor) {
  * freezes the first header row on each tab, and deletes blank columns automatically.
  * When preserveProtectedTabs is true, Settings_Config and External_Links_Hub are untouched.
  */
-function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
+function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs, onlyTables) {
   try {
+    const tableFilter = Array.isArray(onlyTables) && onlyTables.length
+      ? onlyTables.map(function (t) { return String(t || '').toLowerCase(); })
+      : null;
+    const shouldSyncTable = function () {
+      if (!tableFilter) return true;
+      for (let i = 0; i < arguments.length; i++) {
+        if (tableFilter.indexOf(String(arguments[i] || '').toLowerCase()) !== -1) return true;
+      }
+      return false;
+    };
+
     // Recreate the complete tab set if any tab was deleted. The data tabs are
     // repopulated below from the full Cloud DB state; DB_JSON is a hidden
     // snapshot and Attendance_Register has its own header/seed helper.
-    getRequiredSheetTabNames_().forEach(function(name) {
-      if (preserveProtectedTabs && (name === 'external_links' || name === 'Settings_Config')) return;
-      if (!ss.getSheetByName(name)) ss.insertSheet(name);
-    });
+    if (!tableFilter) {
+      getRequiredSheetTabNames_().forEach(function(name) {
+        if (preserveProtectedTabs && (name === 'external_links' || name === 'Settings_Config')) return;
+        if (!ss.getSheetByName(name)) ss.insertSheet(name);
+      });
+    }
     const snapshotSheet = ss.getSheetByName('db_json');
-    snapshotSheet.getRange(1, 1).setValue(JSON.stringify(data || {}));
-    formatAndTrimSheet(snapshotSheet, 1, 1, '#0f172a');
-    if (!snapshotSheet.isSheetHidden()) snapshotSheet.hideSheet();
+    if (snapshotSheet) {
+      snapshotSheet.getRange(1, 1).setValue(JSON.stringify(data || {}));
+      formatAndTrimSheet(snapshotSheet, 1, 1, '#0f172a');
+      if (!snapshotSheet.isSheetHidden()) snapshotSheet.hideSheet();
+    }
 
     // A. Sync Students Sheet with Passwords and Authorization Status
-    {
+    if (shouldSyncTable('students')) {
       let stuSheet = ss.getSheetByName('students');
       if (!stuSheet) {
         stuSheet = ss.insertSheet('students');
@@ -189,7 +204,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
     }
 
     // B. Sync Teachers Sheet with Login Email, Passwords and Access Status
-    {
+    if (shouldSyncTable('teachers')) {
       let teachSheet = ss.getSheetByName('teachers');
       if (!teachSheet) {
         teachSheet = ss.insertSheet('teachers');
@@ -239,7 +254,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
     }
 
     // C. Sync Batches Sheet
-    {
+    if (shouldSyncTable('batches')) {
       let batchSheet = ss.getSheetByName('batches');
       if (!batchSheet) {
         batchSheet = ss.insertSheet('batches');
@@ -266,7 +281,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
     }
 
     // D. Sync Offline Tests
-    {
+    if (shouldSyncTable('tests', 'marks', 'fees')) {
       let testSheet = ss.getSheetByName('offline_tests');
       if (!testSheet) {
         testSheet = ss.insertSheet('offline_tests');
@@ -303,7 +318,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
     }
 
     // E. Sync Feedback Sheet
-    {
+    if (shouldSyncTable('feedback')) {
       let fbSheet = ss.getSheetByName('feedbacks');
       if (!fbSheet) {
         fbSheet = ss.insertSheet('feedbacks');
@@ -328,7 +343,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
     }
 
     // F. Sync Materials Sheet (Assignments, DPPs, Test Papers)
-    {
+    if (shouldSyncTable('materials')) {
       let matSheet = ss.getSheetByName('materials');
       if (!matSheet) {
         matSheet = ss.insertSheet('materials');
@@ -360,7 +375,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
     }
 
     // G. Sync Gallery Banners Sheet (Results & Achievements)
-    {
+    if (shouldSyncTable('gallery', 'links', 'notifications')) {
       let galSheet = ss.getSheetByName('gallery');
       if (!galSheet) {
         galSheet = ss.insertSheet('gallery');
@@ -438,7 +453,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
     }
 
     // H. Sync Institute Settings Config
-    if (!preserveProtectedTabs && data.settings) {
+    if (!preserveProtectedTabs && data.settings && shouldSyncTable('settings')) {
       let setSheet = ss.getSheetByName('Settings_Config');
       if (!setSheet) {
         setSheet = ss.insertSheet('Settings_Config');
@@ -454,6 +469,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
     }
 
     // Attendance is maintained in its own tab, sync Supabase/cloud attendanceRecords when present.
+    if (shouldSyncTable('attendance')) {
     let attendanceSheet = ss.getSheetByName(ATTENDANCE_SHEET_NAME);
     if (!attendanceSheet) attendanceSheet = ss.insertSheet(ATTENDANCE_SHEET_NAME);
     const isWiped = Boolean(data.settings && (data.settings.dummyDataWiped === true || data.settings.dummyDataWiped === 'true'));
@@ -504,8 +520,27 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
       formatAndTrimSheet(attendanceSheet, ATTENDANCE_HEADERS.length, attendanceSheet.getLastRow(), '#4f46e5');
     }
     formatAttendanceTimestampColumn_(attendanceSheet);
+    }
   } catch (err) {
     Logger.log('Error creating readable sheets: ' + err.toString());
     if (throwOnError) throw err;
+  }
+}
+
+/**
+ * Incrementally syncs only the specified changed tables from Supabase to Google Sheets.
+ */
+function apiSyncChangedTablesToSheets(tables) {
+  try {
+    const tableList = Array.isArray(tables) ? tables.filter(Boolean) : [];
+    if (!tableList.length) return { success: true, skipped: true };
+    const ss = getDbSpreadsheet();
+    if (!ss) return { success: false, error: 'Database sheet unavailable' };
+    const sbData = loadFromSupabase_();
+    if (!sbData) return { success: false, error: 'Could not read from Supabase' };
+    syncReadableSheets(ss, sbData, true, false, tableList);
+    return { success: true, syncedTables: tableList };
+  } catch (err) {
+    return { success: false, error: err.message || String(err) };
   }
 }
