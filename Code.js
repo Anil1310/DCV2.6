@@ -2419,7 +2419,10 @@ function apiBackupSupabaseToSheets() {
       offlineTests: (data.offlineTests || []).length,
       teachers: (data.teachers || []).length,
       gallery: (data.gallery || []).length,
-      feedbacks: (data.feedbacks || []).length
+      externalLinks: (data.externalLinks || []).length,
+      feedbacks: (data.feedbacks || []).length,
+      notifications: (data.notifications || []).length,
+      attendanceRecords: (data.attendanceRecords || []).length
     };
 
     return {
@@ -2646,7 +2649,8 @@ function loadFromSupabase_(settings) {
         batchId: r.batch_id || r.batchId || '',
         studentId: r.student_id || r.studentId || '',
         status: r.status || 'Present',
-        markedBy: r.marked_by || r.markedBy || ''
+        markedBy: r.marked_by || r.markedBy || '',
+        updatedAt: r.updated_at || r.updatedAt || ''
       };
     } }
   ];

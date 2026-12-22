@@ -13376,58 +13376,58 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
             return;
         }
         if (!state.settings) state.settings = {};
+        state.settings.sheetsMirrorEnabled = enable;
+        saveStateLocally(true, true);
+        savePersistentSettingsToLocal();
+        if (typeof supabaseSyncSettings === 'function') {
+            Promise.resolve(supabaseSyncSettings(state.settings)).catch(function () {});
+        }
 
         if (typeof google === 'undefined' || !google.script || !google.script.run) {
-            state.settings.sheetsMirrorEnabled = enable;
-            saveStateLocally(true, true);
-            savePersistentSettingsToLocal();
-            if (typeof supabaseSyncSettings === 'function') {
-                Promise.resolve(supabaseSyncSettings(state.settings)).catch(function () {});
-            }
             showToast(enable
                 ? 'Google Sheets Cloud Backup enabled and saved.'
                 : 'Google Sheets Cloud Backup disabled and saved.', 'success');
             return;
         }
 
-        toggle.disabled = true;
-
         if (enable) {
-            state.settings.sheetsMirrorEnabled = true;
-            saveStateLocally(true, true);
-            toggle.disabled = false;
-            if (typeof updateSyncBadge === 'function') updateSyncBadge('Syncing Sheets…', 'info');
-            // Run full Supabase -> Google Sheets backup silently in the background
+            updateSyncBadge('Backing up to Sheets…', 'info');
+            showToast('Google Sheets connected — syncing all Supabase tables in background…', 'info');
             google.script.run
                 .withSuccessHandler(function (res) {
                     if (res && res.success) {
                         state.settings.sheetsMirrorEnabled = true;
-                        if (typeof updateSyncBadge === 'function') updateSyncBadge('✓ Sheets Backed Up', 'success');
+                        saveStateLocally(true, true);
+                        const c = res.recordCounts || {};
+                        const countMsg = res.recordCounts
+                            ? ` (${c.students || 0} students, ${c.batches || 0} batches, ${c.attendanceRecords || 0} attendance)`
+                            : '';
+                        updateSyncBadge('✓ Sheets Backed Up', 'success');
+                        showToast('All Supabase tables synced to Google Sheets backup' + countMsg + '!', 'success');
                     } else {
-                        toggle.checked = false;
-                        state.settings.sheetsMirrorEnabled = false;
-                        showToast('Google Sheets backup failed: ' + ((res && res.error) || 'Unknown error'), 'error');
+                        updateSyncBadge('Backup warning', 'warning');
+                        showToast('Supabase to Google Sheets backup failed: ' + ((res && res.error) || 'Unknown error'), 'error');
                     }
                 })
                 .withFailureHandler(function (err) {
-                    toggle.checked = false;
-                    state.settings.sheetsMirrorEnabled = false;
-                    showToast('Google Sheets backup failed: ' + ((err && err.message) || String(err)), 'error');
+                    updateSyncBadge('Backup warning', 'warning');
+                    showToast('Backup request failed: ' + ((err && err.message) || String(err)), 'error');
                 })
                 .apiBackupSupabaseToSheets();
         } else {
-            state.settings.sheetsMirrorEnabled = false;
+            updateSyncBadge('Saving…', 'info');
             google.script.run
                 .withSuccessHandler(function (res) {
-                    toggle.disabled = false;
                     if (res && res.success) {
+                        updateSyncBadge('✓ Saved', 'success');
                         showToast('Google Sheets Cloud Backup is OFF. Google Sheets is not synced.', 'info');
                     } else {
-                        showToast('Notice: Setting updated locally. Save Settings to sync.', 'warning');
+                        updateSyncBadge('Saved locally', 'warning');
+                        showToast('Setting saved locally.', 'warning');
                     }
                 })
                 .withFailureHandler(function (err) {
-                    toggle.disabled = false;
+                    updateSyncBadge('Saved locally', 'warning');
                     showToast('Could not save backup setting: ' + ((err && err.message) || String(err)), 'error');
                 })
                 .apiSaveSettingsOnly({ sheetsMirrorEnabled: false });

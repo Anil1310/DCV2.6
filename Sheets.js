@@ -453,10 +453,32 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
       formatAndTrimSheet(setSheet, sHeaders.length, sRows.length);
     }
 
-    // Attendance is maintained in its own tab, outside the JSON seed tables.
-    // If dummy data has been wiped, keep only genuine attendance records.
-    const attendanceSheet = getAttendanceSheet_();
-    if (data.settings && (data.settings.dummyDataWiped === true || data.settings.dummyDataWiped === 'true')) {
+    // Attendance is maintained in its own tab, sync Supabase/cloud attendanceRecords when present.
+    const attendanceSheet = getAttendanceSheet_(data.students || []);
+    const isWiped = Boolean(data.settings && (data.settings.dummyDataWiped === true || data.settings.dummyDataWiped === 'true'));
+    if (Array.isArray(data.attendanceRecords) && data.attendanceRecords.length > 0) {
+      const seenAtt = {};
+      const attRows = [ATTENDANCE_HEADERS];
+      data.attendanceRecords.forEach(function(r) {
+        if (!r || !r.date) return;
+        const markedBy = String(r.markedBy || r.marked_by || '');
+        if (isWiped && markedBy === '[DEMO] Seed data') return;
+        const dateStr = normalizeAttendanceDate_(r.date);
+        const batchId = String(r.batchId || r.batch_id || '');
+        const studentId = String(r.studentId || r.student_id || '');
+        const status = String(r.status || 'Present');
+        if (!dateStr || !batchId || !studentId) return;
+        const key = dateStr + '|' + batchId + '|' + studentId;
+        if (seenAtt[key]) return;
+        seenAtt[key] = true;
+        const tsVal = r.updatedAt || r.updated_at ? new Date(r.updatedAt || r.updated_at) : new Date();
+        attRows.push([dateStr, batchId, studentId, status, markedBy, isNaN(tsVal.getTime()) ? new Date() : tsVal]);
+      });
+      attendanceSheet.clear();
+      attendanceSheet.getRange(1, 1, attRows.length, ATTENDANCE_HEADERS.length).setValues(attRows);
+      attendanceSheet.getRange(1, 1, 1, ATTENDANCE_HEADERS.length).setFontWeight('bold').setBackground('#4f46e5').setFontColor('#ffffff');
+      formatAndTrimSheet(attendanceSheet, ATTENDANCE_HEADERS.length, attRows.length, '#4f46e5');
+    } else if (isWiped) {
       try {
         const aLast = attendanceSheet.getLastRow();
         if (aLast > 1) {
