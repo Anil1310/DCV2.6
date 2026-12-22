@@ -500,11 +500,15 @@
             btn.classList.toggle('is-error', status === 'error');
             if (completedSync) state.lastSyncTime = getSyncTimestamp();
         }
-        if (status === 'syncing') labelText = 'Syncing...';
-        else if (status === 'error') labelText = 'Sync failed';
-        else if (completedSync) labelText = 'Synced ' + state.lastSyncTime;
+        if (status === 'syncing') labelText = state.lastSyncTime || '…';
+        else if (status === 'error') labelText = 'Error';
+        else if (completedSync) labelText = state.lastSyncTime || '';
+        else if (state.lastSyncTime) labelText = state.lastSyncTime;
 
-        if (label) label.textContent = labelText;
+        if (label) {
+            label.textContent = labelText;
+            label.className = 'text-[10px] leading-none font-semibold whitespace-nowrap';
+        }
         if (btn && text) btn.setAttribute('aria-label', 'Sync with Cloud. ' + labelText);
         if (icon) {
             const isSyncing = status === 'syncing' || /syncing/i.test(badgeText);
