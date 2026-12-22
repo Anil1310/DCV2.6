@@ -2781,14 +2781,14 @@
                     <div class="bg-rose-50 border border-rose-200 text-rose-900 rounded-xl p-3.5 space-y-1.5">
                         <p class="font-bold text-xs"><i class="fa-solid fa-shield-halved mr-1 text-rose-600"></i>Student Removal Action</p>
                         <p class="text-slate-700 leading-relaxed">
-                            When removed from the app, this student will be marked as <strong class="text-rose-700">Inactive</strong>. They will be immediately hidden from all batch rosters, fee ledgers, test marks, and general app views.
+                            Removing this student completely will <strong class="text-rose-700">permanently delete them from the app and Supabase database</strong> (including batch rosters, attendance records, and test marks).
                         </p>
                     </div>
 
                     <div class="space-y-2 pt-1">
                         <button onclick="executeRemoveStudent('${stu.id}')" class="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-2 shadow-sm">
                             <i class="fa-solid fa-user-xmark"></i>
-                            <span>Mark Inactive &amp; Remove from App Completely</span>
+                            <span>Delete Permanently from App &amp; Database</span>
                         </button>
                         ${batch ? `
                         <button onclick="executeRemoveFromBatch('${batch.id}', '${stu.id}')" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl text-xs transition flex items-center justify-center gap-2">
@@ -2810,19 +2810,44 @@
             showToast('Only Admin can remove students.', 'error');
             return;
         }
-        const stu = state.students.find(s => s.id === studentId);
+        const stu = (state.students || []).find(s => String(s.id) === String(studentId) || String(s.roll) === String(studentId));
         if (!stu) return;
-        stu.status = 'Inactive';
 
-        // Remove from all batch enrollment lists
+        const matchIds = new Set([String(studentId)]);
+        if (stu.id != null && String(stu.id) !== '') matchIds.add(String(stu.id));
+        if (stu.roll != null && String(stu.roll) !== '') matchIds.add(String(stu.roll));
+        const matchList = Array.from(matchIds);
+        const studentName = stu.name || 'Student';
+        const studentRoll = stu.roll || stu.id || '';
+
+        // 1. Permanently remove student from local state
+        state.students = (state.students || []).filter(s => !s || (!matchIds.has(String(s.id)) && !matchIds.has(String(s.roll))));
+
+        // 2. Remove from all batch enrollment lists
         (state.batches || []).forEach(b => {
-            b.studentIds = (b.studentIds || []).filter(id => id !== studentId);
+            const currentIds = Array.isArray(b.studentIds) ? b.studentIds : (Array.isArray(b.student_ids) ? b.student_ids : []);
+            const filtered = currentIds.filter(id => !matchIds.has(String(id)));
+            b.studentIds = filtered;
+            b.student_ids = filtered;
+        });
+
+        // 3. Remove student's attendance records & test marks from state
+        if (Array.isArray(state.attendanceRecords)) {
+            state.attendanceRecords = state.attendanceRecords.filter(r => !r || !matchIds.has(String(r.studentId || r.student_id || '')));
+        }
+        (state.offlineTests || []).forEach(test => {
+            if (test && test.marks && typeof test.marks === 'object') {
+                matchList.forEach(id => { delete test.marks[id]; });
+            }
+            if (test && Array.isArray(test.results)) {
+                test.results = test.results.filter(r => !r || (!matchIds.has(String(r.studentId || '')) && !matchIds.has(String(r.roll || ''))));
+            }
         });
 
         // If activeStudentId was this student, fall back to an active student
-        if (state.activeStudentId === studentId) {
-            const fallback = state.students.find(s => s.status !== 'Inactive');
-            if (fallback) state.activeStudentId = fallback.id;
+        if (matchIds.has(String(state.activeStudentId))) {
+            const fallback = (state.students || []).find(s => s && s.status !== 'Inactive');
+            state.activeStudentId = fallback ? fallback.id : '';
         }
 
         saveStateLocally();
@@ -2830,14 +2855,40 @@
         renderMainContent();
         updateRoleUI();
 
-        if (typeof google !== 'undefined' && google.script && google.script.run) {
+        // 4. Permanently delete from Supabase tables (students + attendance) and sync snapshot
+        if (typeof supabaseFetch === 'function' && state.settings && state.settings.supabaseEnabled === true) {
+            const encodedFilter = matchList.map(id => encodeURIComponent(id)).join(',');
+            Promise.allSettled([
+                supabaseFetch('students?id=in.(' + encodedFilter + ')', {
+                    method: 'DELETE',
+                    headers: { Prefer: 'return=minimal' }
+                }),
+                supabaseFetch('attendance?student_id=in.(' + encodedFilter + ')', {
+                    method: 'DELETE',
+                    headers: { Prefer: 'return=minimal' }
+                })
+            ]).then(function () {
+                if (typeof syncPendingDataToSupabase === 'function') {
+                    return syncPendingDataToSupabase();
+                }
+            }).catch(function (err) {
+                console.warn('[Supabase] Student DB delete warning:', err);
+            });
+        }
+
+        // 5. Persist deletion to Apps Script Cloud DB & Google Sheets mirror
+        if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.apiSyncAllData === 'function') {
             google.script.run
                 .withSuccessHandler(function () {
-                    showToast(`Student ${stu.name} (${stu.roll}) marked Inactive in the database.`, 'warning');
+                    showToast(`Student ${studentName} (${studentRoll}) permanently deleted from app & database.`, 'warning');
                 })
-                .apiUpdateStudentProfile(studentId, { status: 'Inactive', batchId: '' });
+                .withFailureHandler(function (err) {
+                    console.warn('Cloud DB sync warning after delete:', err);
+                    showToast(`Student ${studentName} removed locally and from Supabase.`, 'warning');
+                })
+                .apiSyncAllData(state);
         } else {
-            showToast(`Student ${stu.name} (${stu.roll}) marked Inactive and removed from app!`, 'warning');
+            showToast(`Student ${studentName} (${studentRoll}) permanently deleted from app & database!`, 'warning');
         }
     }
 
