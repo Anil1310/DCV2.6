@@ -2993,7 +2993,7 @@ window.DIVINE_PAGE_BACKENDS = {
                         </div>
                     </td>
                     <td class="px-3 py-3.5 sm:px-4">
-                        <select data-attendance-student="${escapeAttr(student.id)}" data-saved-status="${escapeAttr(selectedStatus)}" ${selectedStatus ? 'disabled' : ''} aria-label="Attendance status for ${escapeAttr(student.name || 'student')}" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 shadow-xs transition focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 sm:w-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-indigo-900">
+                        <select data-attendance-student="${escapeAttr(student.id)}" data-saved-status="${escapeAttr(selectedStatus)}" ${selectedStatus ? 'disabled' : ''} onchange="syncAttendanceSelect('${escapeAttr(student.id)}', this.value)" aria-label="Attendance status for ${escapeAttr(student.name || 'student')}" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 shadow-xs transition focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 sm:w-40 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-indigo-900">
                             <option value="" ${selectedStatus ? '' : 'selected'}>Select status</option>
                             ${['Present', 'Absent', 'Late', 'Leave'].map(function (status) {
                                 return `<option value="${status}" ${selectedStatus === status ? 'selected' : ''}>${status}</option>`;
@@ -3037,7 +3037,7 @@ window.DIVINE_PAGE_BACKENDS = {
                         </span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <select data-attendance-student="${escapeAttr(student.id)}" data-saved-status="${escapeAttr(selectedStatus)}" ${selectedStatus ? 'disabled' : ''} aria-label="Attendance status for ${escapeAttr(student.name || 'student')}" class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs focus:border-indigo-400 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+                        <select data-attendance-student="${escapeAttr(student.id)}" data-saved-status="${escapeAttr(selectedStatus)}" ${selectedStatus ? 'disabled' : ''} onchange="syncAttendanceSelect('${escapeAttr(student.id)}', this.value)" aria-label="Attendance status for ${escapeAttr(student.name || 'student')}" class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs focus:border-indigo-400 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
                             <option value="" ${selectedStatus ? '' : 'selected'}>Select status</option>
                             ${['Present', 'Absent', 'Late', 'Leave'].map(function (status) {
                                 return `<option value="${status}" ${selectedStatus === status ? 'selected' : ''}>${status}</option>`;
@@ -3337,6 +3337,24 @@ window.DIVINE_PAGE_BACKENDS = {
         });
     }
 
+    function syncAttendanceSelect(studentId, value) {
+        getAttendanceSelects(studentId).forEach(function (select) {
+            if (select.value !== value) select.value = value;
+        });
+    }
+
+    function getActiveAttendanceSelectValue(selects) {
+        for (let i = 0; i < selects.length; i++) {
+            if (selects[i].offsetParent !== null || selects[i].getClientRects().length > 0) {
+                return selects[i].value || '';
+            }
+        }
+        for (let i = 0; i < selects.length; i++) {
+            if (selects[i].value) return selects[i].value;
+        }
+        return '';
+    }
+
     function getAttendanceEditButtons(studentId) {
         return Array.from(document.querySelectorAll('[data-attendance-edit]')).filter(function (button) {
             return String(button.getAttribute('data-attendance-edit')) === String(studentId);
@@ -3434,13 +3452,7 @@ window.DIVINE_PAGE_BACKENDS = {
         const saveButtons = getAttendanceSaveButtons(studentId);
         const editButtons = getAttendanceEditButtons(studentId);
 
-        let statusValue = '';
-        for (let i = 0; i < selects.length; i++) {
-            if (selects[i].value) {
-                statusValue = selects[i].value;
-                break;
-            }
-        }
+        let statusValue = getActiveAttendanceSelectValue(selects);
         if (!statusValue) {
             statusValue = 'Present';
         }
@@ -3504,11 +3516,11 @@ window.DIVINE_PAGE_BACKENDS = {
         const entriesMap = {};
         document.querySelectorAll('[data-attendance-student]').forEach(function (select) {
             const sId = select.getAttribute('data-attendance-student');
-            if (sId) {
-                if (!select.value) select.value = 'Present';
-                if (!entriesMap[sId]) {
-                    entriesMap[sId] = { studentId: sId, status: select.value };
-                }
+            if (sId && !entriesMap[sId]) {
+                const selects = getAttendanceSelects(sId);
+                const statusValue = getActiveAttendanceSelectValue(selects) || 'Present';
+                selects.forEach(function (el) { el.value = statusValue; });
+                entriesMap[sId] = { studentId: sId, status: statusValue };
             }
         });
         const entries = Object.values(entriesMap);
