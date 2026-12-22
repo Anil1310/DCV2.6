@@ -602,7 +602,8 @@
                 externalLinks: state.externalLinks,
                 feedbacks: state.feedbacks,
                 settings: state.settings,
-                notifications: state.notifications || []
+                notifications: state.notifications || [],
+                attendanceRecords: state.attendanceRecords || []
             });
             hasDataChanged = localStorage.getItem(CACHE_KEY) !== snapshot;
             if (hasDataChanged) localStorage.setItem(CACHE_KEY, snapshot);
@@ -2709,9 +2710,9 @@
                                     }
                                 });
                                 saveStateLocally(true);
-                                if (typeof syncPendingDataToSupabase === 'function') {
-                                    syncPendingDataToSupabase();
-                                }
+                            }
+                            if (typeof syncPendingDataToSupabase === 'function') {
+                                syncPendingDataToSupabase().catch(function () {});
                             }
                             resolve(result);
                         })
@@ -6518,7 +6519,9 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                             }
                         });
                         saveStateLocally(true);
-                        if (typeof syncPendingDataToSupabase === 'function') syncPendingDataToSupabase();
+                    }
+                    if (typeof syncPendingDataToSupabase === 'function') {
+                        syncPendingDataToSupabase().catch(function () {});
                     }
                 })
                 .apiSyncAllData(state);
