@@ -2306,9 +2306,11 @@
         const getBatchForStudent = (s) => {
             if (!s) return null;
             return allBatches.find(b => {
-                const ids = Array.isArray(b.studentIds) ? b.studentIds : (Array.isArray(b.student_ids) ? b.student_ids : []);
-                return String(b.id) === String(s.batchId || '') ||
-                    ids.some(id => String(id) === String(s.id) || String(id) === String(s.roll));
+                const ids = Array.isArray(b.studentIds) ? b.studentIds : (Array.isArray(b.student_ids) ? b.student_ids : null);
+                if (ids !== null) {
+                    return ids.some(id => String(id) === String(s.id) || String(id) === String(s.roll));
+                }
+                return String(b.id) === String(s.batchId || s.batch_id || '');
             }) || null;
         };
 
@@ -2368,7 +2370,7 @@
                                         <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(s.roll || '')}</span>
                                     </div>
                                     <h3 class="text-sm font-bold text-slate-900 mt-1 truncate">${escapeHtml(s.name || 'Student')}</h3>
-                                    <p class="text-[11px] text-slate-500 mt-0.5 truncate"><i class="fa-solid fa-users-rectangle mr-1 text-indigo-500"></i>${escapeHtml(batch ? batch.name : 'Unassigned')}</p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5 truncate"><i class="fa-solid fa-users-rectangle mr-1 text-indigo-500"></i>${escapeHtml(batch ? batch.name : 'No Batch')}</p>
                                     <p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-solid fa-phone mr-1 text-slate-400"></i>${escapeHtml(s.phone || '-')}</p>
                                 </div>
                                 <div class="text-right shrink-0">
@@ -2410,7 +2412,7 @@
                                         <span class="block text-[10px] text-slate-500">${escapeHtml(s.roll || '')}</span>
                                     </td>
                                     <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(s.name || 'Student')}</td>
-                                    <td class="px-4 py-3 text-slate-600">${escapeHtml(batch ? batch.name : 'Unassigned')}</td>
+                                    <td class="px-4 py-3 text-slate-600">${escapeHtml(batch ? batch.name : 'No Batch')}</td>
                                     <td class="px-4 py-3 text-slate-600">
                                         <span>${escapeHtml(s.parentName || '-')}</span>
                                         <span class="block text-[10px] text-slate-400">${escapeHtml(s.phone || '-')}</span>
