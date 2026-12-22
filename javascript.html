@@ -9925,13 +9925,23 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
     function showToast(message, type = 'info') {
         const container = document.getElementById('toast-container');
         if (!container) return;
-        const toast = document.createElement('div');
+        const text = String(message || '');
+        const t = String(type || 'info').toLowerCase();
 
+        // Suppress minor/routine alerts; show only errors, warnings, and major actions
+        const isMajorAction = /permanently|deleted|cleared|wiped|payment|receipt|exported|downloaded|logged out|signed out|session expired|restored|access denied|locked|failed|error/i.test(text);
+        if (t === 'info' && !isMajorAction) return;
+        if (t === 'success' && !isMajorAction && /added to|removed|saved|updated|synced|created|published|switched|refreshed|marked/i.test(text)) return;
+
+        // Keep only one compact toast on screen at a time
+        container.innerHTML = '';
+
+        const toast = document.createElement('div');
         const styles = {
-            success: 'bg-slate-900 text-white border-l-4 border-emerald-500',
-            warning: 'bg-slate-900 text-white border-l-4 border-amber-400',
-            error: 'bg-rose-950 text-white border-l-4 border-rose-500',
-            info: 'bg-slate-900 text-white border-l-4 border-indigo-500'
+            success: 'bg-slate-900/95 text-white border border-emerald-500/60',
+            warning: 'bg-slate-900/95 text-white border border-amber-400/60',
+            error: 'bg-rose-950/95 text-white border border-rose-500/70',
+            info: 'bg-slate-900/95 text-white border border-indigo-400/60'
         };
         const icons = {
             success: 'fa-circle-check text-emerald-400',
@@ -9940,17 +9950,16 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
             info: 'fa-circle-info text-indigo-400'
         };
 
-        toast.className = `${styles[type] || styles.info} p-4 rounded-xl shadow-xl flex items-start gap-3 text-xs pointer-events-auto fade-in border border-slate-800`;
+        toast.className = `${styles[t] || styles.info} px-3 py-1.5 rounded-lg shadow-lg flex items-center gap-2 text-[11px] max-w-xs pointer-events-auto fade-in`;
         toast.innerHTML = `
-                <i class="fa-solid ${icons[type] || icons.info} text-base mt-0.5"></i>
-                <div class="flex-1 leading-relaxed font-medium">${message}</div>
-                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                <i class="fa-solid ${icons[t] || icons.info} text-xs shrink-0"></i>
+                <span class="leading-snug font-medium truncate">${text}</span>
             `;
 
         container.appendChild(toast);
         setTimeout(() => {
             if (toast.parentElement) toast.remove();
-        }, 4500);
+        }, 1500);
     }
 
 
