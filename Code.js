@@ -1628,8 +1628,19 @@ function getAttendanceSheet_(students) {
     sheet.setFrozenRows(1);
   } else {
     const header = sheet.getRange(1, 1, 1, ATTENDANCE_HEADERS.length).getDisplayValues()[0];
-    if (ATTENDANCE_HEADERS.some(function (value, index) { return header[index] !== value; })) {
-      throw new Error('The Attendance_Register sheet has an unexpected header row.');
+    const hasMismatch = ATTENDANCE_HEADERS.some(function (value, index) { return header[index] !== value; });
+    if (hasMismatch) {
+      const isBlankHeader = header.every(function (v) { return !String(v || '').trim(); });
+      if (isBlankHeader || sheet.getLastRow() <= 1) {
+        sheet.getRange(1, 1, 1, ATTENDANCE_HEADERS.length).setValues([ATTENDANCE_HEADERS]);
+        sheet.getRange(1, 1, 1, ATTENDANCE_HEADERS.length)
+          .setFontWeight('bold')
+          .setBackground('#4f46e5')
+          .setFontColor('#ffffff');
+        sheet.setFrozenRows(1);
+      } else {
+        throw new Error('The Attendance_Register sheet has an unexpected header row.');
+      }
     }
   }
   try {

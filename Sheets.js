@@ -454,7 +454,8 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
     }
 
     // Attendance is maintained in its own tab, sync Supabase/cloud attendanceRecords when present.
-    const attendanceSheet = getAttendanceSheet_(data.students || []);
+    let attendanceSheet = ss.getSheetByName(ATTENDANCE_SHEET_NAME);
+    if (!attendanceSheet) attendanceSheet = ss.insertSheet(ATTENDANCE_SHEET_NAME);
     const isWiped = Boolean(data.settings && (data.settings.dummyDataWiped === true || data.settings.dummyDataWiped === 'true'));
     if (Array.isArray(data.attendanceRecords) && data.attendanceRecords.length > 0) {
       const seenAtt = {};
