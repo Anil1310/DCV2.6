@@ -42,20 +42,22 @@
         box-sizing: border-box;
         color: #047857;
         display: inline-flex;
-        font-size: 12px;
+        font-family: Calibri, "Segoe UI", Arial, sans-serif;
+        font-size: 8pt;
         font-weight: 600;
         gap: 0;
-        height: 2.25rem;
+        height: 24px;
         justify-content: center;
+        line-height: 1;
         overflow: hidden;
-        padding: 0 0.625rem;
-        transition: width 180ms ease, gap 180ms ease, background-color 180ms ease;
-        width: 2.25rem;
+        padding: 0;
+        transition: width 180ms ease, gap 180ms ease, background-color 180ms ease, padding 180ms ease;
+        width: 24px;
     }
     #btn-sync #sync-icon {
         color: currentColor;
         flex: 0 0 auto;
-        font-size: 0.875rem;
+        font-size: 0.7rem;
     }
     #btn-sync .sync-status-label {
         max-width: 0;
@@ -68,16 +70,14 @@
     }
     #btn-sync:focus-visible,
     #btn-sync.is-expanded {
-        gap: 0.5rem;
-        justify-content: flex-start;
-        width: 12rem;
-    }
-    @media (hover: hover) {
-        #btn-sync:hover {
-            gap: 0.5rem;
-            justify-content: flex-start;
-            width: 12rem;
-        }
+        gap: 0.25rem !important;
+        height: 22px !important;
+        min-height: 22px !important;
+        justify-content: center !important;
+        padding: 0 7px !important;
+        width: fit-content !important;
+        min-width: 0 !important;
+        max-width: none !important;
     }
     #btn-sync:focus-visible {
         outline: 2px solid #047857;
@@ -85,21 +85,20 @@
     }
     #btn-sync:focus-visible .sync-status-label,
     #btn-sync.is-expanded .sync-status-label {
-        max-width: 10rem;
-        opacity: 1;
-    }
-    @media (hover: hover) {
-        #btn-sync:hover .sync-status-label {
-            max-width: 10rem;
-            opacity: 1;
-        }
+        max-width: fit-content !important;
+        opacity: 1 !important;
+        width: auto !important;
     }
     #btn-sync.is-collapsed,
     #btn-sync.is-collapsed:hover,
     #btn-sync.is-collapsed:focus-visible {
-        gap: 0;
-        justify-content: center;
-        width: 2.25rem;
+        gap: 0 !important;
+        height: 24px !important;
+        min-height: 24px !important;
+        justify-content: center !important;
+        padding: 0 !important;
+        width: 24px !important;
+        min-width: 24px !important;
     }
     #btn-sync.is-collapsed .sync-status-label,
     #btn-sync.is-collapsed:hover .sync-status-label,
@@ -712,26 +711,31 @@
             box-sizing: border-box !important;
         }
         #header-action-controls > #btn-sync.sync-status-button {
-            min-width: 2.25rem !important;
-            padding: 0 0.625rem !important;
-            width: 2.25rem !important;
+            height: 24px !important;
+            min-height: 24px !important;
+            min-width: 24px !important;
+            padding: 0 !important;
+            width: 24px !important;
         }
         #header-action-controls > #btn-sync.sync-status-button.is-expanded {
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
-            height: 2.25rem !important;
-            min-width: min(12rem, calc(100vw - 1.5rem)) !important;
-            padding: 0 0.625rem !important;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+            height: 22px !important;
+            min-height: 22px !important;
+            min-width: 0 !important;
+            padding: 0 7px !important;
             position: fixed !important;
             right: calc(6.375rem + env(safe-area-inset-right, 0px)) !important;
-            top: calc(0.625rem + env(safe-area-inset-top, 0px)) !important;
-            width: min(12rem, calc(100vw - 1.5rem)) !important;
+            top: calc(0.75rem + env(safe-area-inset-top, 0px)) !important;
+            width: fit-content !important;
             z-index: 1000;
         }
         #header-action-controls > #btn-sync.sync-status-button.is-collapsed {
             position: static !important;
-            min-width: 2.25rem !important;
-            padding: 0 0.625rem !important;
-            width: 2.25rem !important;
+            height: 24px !important;
+            min-height: 24px !important;
+            min-width: 24px !important;
+            padding: 0 !important;
+            width: 24px !important;
         }
         #auth-header-container,
         #auth-header-container > div {
