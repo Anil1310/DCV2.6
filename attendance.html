@@ -730,11 +730,45 @@
         });
 
         // 2. Persist locally (0-5 ms)
-        saveStateLocally();
+        saveStateLocally(true, true);
 
-        // 3. Fast direct sync to Supabase (200-400 ms)
-        if (typeof syncPendingDataToSupabase === 'function') {
-            syncPendingDataToSupabase();
+        // 3. Direct immediate upsert to Supabase attendance table (never blocked by other tables)
+        if (typeof supabaseFetch === 'function' && state.settings && state.settings.supabaseEnabled === true) {
+            const directRows = entries.map(function (entry) {
+                return {
+                    id: String(state.attendanceDate) + '_' + String(state.attendanceBatchId) + '_' + String(entry.studentId),
+                    date: String(state.attendanceDate),
+                    batch_id: String(state.attendanceBatchId),
+                    student_id: String(entry.studentId),
+                    status: String(entry.status || 'Present'),
+                    marked_by: String(payload.markedBy || ''),
+                    updated_at: updatedAt
+                };
+            });
+            supabaseFetch('attendance?on_conflict=id', {
+                method: 'POST',
+                headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+                body: JSON.stringify(directRows)
+            }).then(function (res) {
+                if (!res.ok) {
+                    res.text().catch(function () { return ''; }).then(function (txt) {
+                        showToast('Attendance save failed (HTTP ' + res.status + ')', 'error');
+                        console.warn('[Supabase] Direct attendance save failed:', res.status, txt);
+                    });
+                    return;
+                }
+                if (typeof syncPendingDataToSupabase === 'function') {
+                    syncPendingDataToSupabase().catch(function () {});
+                }
+                if (typeof updateSyncBadge === 'function') {
+                    updateSyncBadge('✓ Cloud Synced', 'success');
+                }
+            }).catch(function (err) {
+                showToast('Attendance could not sync to DB.', 'error');
+                console.warn('[Supabase] Direct attendance save error:', err);
+            });
+        } else if (typeof syncPendingDataToSupabase === 'function') {
+            syncPendingDataToSupabase().catch(function () {});
         }
 
         // 4. Trigger callback immediately for blazing fast UI
