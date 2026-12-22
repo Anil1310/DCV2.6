@@ -6607,9 +6607,10 @@ window.DIVINE_PAGE_BACKENDS = {
             const bStudentIds = Array.isArray(batch.studentIds) ? batch.studentIds : (Array.isArray(batch.student_ids) ? batch.student_ids : []);
             const isMyBatch = state.currentRole === 'teacher' && isBatchAssignedToCurrentTeacher(batch);
             const enrolledStudents = (state.students || []).filter(s =>
-                s && s.status !== 'Inactive' && (
-                    String(s.batchId) === String(bId) ||
-                    (bStudentIds || []).some(id => String(id) === String(s.id) || String(id) === String(s.roll))
+                s && String(s.status || 'Active').toLowerCase() !== 'inactive' && (
+                    Array.isArray(batch.studentIds) || Array.isArray(batch.student_ids)
+                        ? bStudentIds.some(id => String(id) === String(s.id) || String(id) === String(s.roll))
+                        : String(s.batchId || s.batch_id || '') === String(bId)
                 )
             );
             return `
@@ -7213,16 +7214,36 @@ window.DIVINE_PAGE_BACKENDS = {
             batch.studentIds = updatedIds;
             batch.student_ids = updatedIds;
         }
-        if (stu && String(stu.batchId || '') === String(batchId)) {
-            stu.batchId = '';
+        if (stu) {
+            if (String(stu.batchId || '') === String(batchId) || String(stu.batch_id || '') === String(batchId)) {
+                stu.batchId = '';
+                stu.batch_id = '';
+            }
         }
         saveStateLocally(true, true);
-        if (typeof syncPendingDataToSupabase === 'function') {
-            syncPendingDataToSupabase().then(function (r) {
-                if (r && r.synced && typeof updateSyncBadge === 'function') {
-                    updateSyncBadge('✓ Cloud Synced', 'success');
-                }
+        if (typeof supabaseFetch === 'function' && state.settings && state.settings.supabaseEnabled === true) {
+            const patchTasks = [];
+            if (batch) {
+                patchTasks.push(supabaseFetch('batches?id=eq.' + encodeURIComponent(String(batch.id)), {
+                    method: 'PATCH',
+                    headers: { Prefer: 'return=minimal' },
+                    body: JSON.stringify({ student_ids: batch.studentIds || [] })
+                }));
+            }
+            if (stu && stu.id && !String(stu.batchId || '')) {
+                patchTasks.push(supabaseFetch('students?id=eq.' + encodeURIComponent(String(stu.id)), {
+                    method: 'PATCH',
+                    headers: { Prefer: 'return=minimal' },
+                    body: JSON.stringify({ batch_id: '' })
+                }));
+            }
+            Promise.allSettled(patchTasks).then(function () {
+                if (typeof syncPendingDataToSupabase === 'function') return syncPendingDataToSupabase();
+            }).then(function (r) {
+                if (r && r.synced && typeof updateSyncBadge === 'function') updateSyncBadge('✓ Cloud Synced', 'success');
             }).catch(function () {});
+        } else if (typeof syncPendingDataToSupabase === 'function') {
+            syncPendingDataToSupabase().catch(function () {});
         }
         if (typeof google !== 'undefined' && google.script && google.script.run) {
             google.script.run.apiSyncAllData(state);
