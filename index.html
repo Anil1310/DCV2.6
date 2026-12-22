@@ -4669,23 +4669,33 @@ window.DIVINE_PAGE_BACKENDS = {
     const autoSyncToGoogleSheet = autoSyncToDatabase;
 
     function getNextSequenceId(list, prefix) {
-        const pref = String(prefix || 'ID').toUpperCase();
-        if (!Array.isArray(list) || list.length === 0) return pref + '1';
+        const existing = new Set();
         let max = 0;
-        const aliasPattern = pref === 'T' ? '(?:T|TR|tr|t)' : '(?:' + pref + '|' + pref.toLowerCase() + ')';
-        const reg = new RegExp('^' + aliasPattern + '(\\d+)$');
-        list.forEach(function (item) {
-            if (!item) return;
-            const idStr = String(item.id || item.roll || '').trim();
-            const m = idStr.match(reg);
-            if (m && m[1]) {
-                const num = parseInt(m[1], 10);
-                if (!isNaN(num) && num < 1000000000 && num > max) {
-                    max = num;
-                }
-            }
-        });
-        return pref + (max + 1);
+        const dcReg = /^DC-(\d+)$/i;
+        if (Array.isArray(list)) {
+            list.forEach(function (item) {
+                if (!item) return;
+                [item.id, item.roll].forEach(function (val) {
+                    const s = String(val || '').trim();
+                    if (!s) return;
+                    existing.add(s.toUpperCase());
+                    const m = s.match(dcReg);
+                    if (m && m[1]) {
+                        const num = parseInt(m[1], 10);
+                        if (!isNaN(num) && num < 1000000000 && num > max) {
+                            max = num;
+                        }
+                    }
+                });
+            });
+        }
+        let next = max + 1;
+        let candidate = 'DC-' + String(next).padStart(3, '0');
+        while (existing.has(candidate.toUpperCase())) {
+            next++;
+            candidate = 'DC-' + String(next).padStart(3, '0');
+        }
+        return candidate;
     }
     window.getNextSequenceId = getNextSequenceId;
 
@@ -6770,10 +6780,11 @@ window.DIVINE_PAGE_BACKENDS = {
         const admissionDate = document.getElementById('new-stu-admission-date').value;
         const dueDate = nextMonthlyDueDate(admissionDate);
 
+        const newStudentId = getNextSequenceId(state.students, 'DC');
         const newStu = {
-            id: getNextSequenceId(state.students, 'S'),
+            id: newStudentId,
             createdAt: new Date().toISOString(),
-            roll: 'DC-' + (100 + state.students.length + 1),
+            roll: newStudentId,
             name,
             parentName,
             phone,
