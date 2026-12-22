@@ -1822,15 +1822,17 @@ function apiGetMonthlyAttendance(month, teacherId) {
         if (date.slice(0, 7) !== month || !isValidAttendanceDate_(date) ||
           (assignedBatchIds && !assignedBatchIds[batchId]) ||
           ATTENDANCE_STATUSES.indexOf(status) === -1) return;
+        const markedBy = String(row[4] || '');
+        if (markedBy === '[DEMO] Seed data') return;
         const record = {
           date: date,
           batchId: batchId,
           studentId: studentId,
           status: status,
-          markedBy: String(row[4] || ''),
+          markedBy: markedBy,
           updatedAt: row[5] instanceof Date ? row[5].toISOString() : String(row[5] || '')
         };
-        const key = JSON.stringify([date, batchId, studentId]);
+        const key = JSON.stringify([date, studentId]);
         const existing = recordsByKey[key];
         const recordTime = Date.parse(record.updatedAt) || 0;
         const existingTime = existing ? (Date.parse(existing.updatedAt) || 0) : -1;

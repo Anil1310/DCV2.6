@@ -2942,6 +2942,7 @@ window.DIVINE_PAGE_BACKENDS = {
         const uniqueRecords = new Map();
         (records || []).forEach(function (record) {
             if (!record || !record.date) return;
+            if (String(record.markedBy || record.marked_by || '') === '[DEMO] Seed data') return;
             const rawStudentId = String(record.studentId || record.student_id || '').trim();
             if (!rawStudentId) return;
             const normalizedId = rawStudentId.toLowerCase();
@@ -3271,15 +3272,15 @@ window.DIVINE_PAGE_BACKENDS = {
             if (!Array.isArray(state.attendanceRecords)) state.attendanceRecords = [];
             const existingMap = new Map();
             state.attendanceRecords.forEach(function (r) {
-                if (r) {
-                    const k = (r.date || '') + '_' + (r.batchId || r.batch_id || '') + '_' + (r.studentId || r.student_id || '');
-                    if (k !== '__') existingMap.set(k, r);
+                if (r && String(r.markedBy || r.marked_by || '') !== '[DEMO] Seed data') {
+                    const k = (r.date || '') + '_' + (r.studentId || r.student_id || '');
+                    if (k !== '_') existingMap.set(k, r);
                 }
             });
             newRecords.forEach(function (r) {
-                if (r) {
-                    const k = (r.date || '') + '_' + (r.batchId || r.batch_id || '') + '_' + (r.studentId || r.student_id || '');
-                    if (k !== '__') existingMap.set(k, r);
+                if (r && String(r.markedBy || r.marked_by || '') !== '[DEMO] Seed data') {
+                    const k = (r.date || '') + '_' + (r.studentId || r.student_id || '');
+                    if (k !== '_') existingMap.set(k, r);
                 }
             });
             state.attendanceRecords = Array.from(existingMap.values());
