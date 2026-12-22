@@ -569,31 +569,32 @@
     const autoSyncToGoogleSheet = autoSyncToDatabase;
 
     function getNextSequenceId(list, prefix) {
+        const pref = String(prefix || 'ID').toUpperCase();
         const existing = new Set();
         let max = 0;
-        const dcReg = /^DC-(\d+)$/i;
+        const reg = new RegExp('^' + pref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-?(\\d+)$', 'i');
         if (Array.isArray(list)) {
             list.forEach(function (item) {
                 if (!item) return;
-                [item.id, item.roll].forEach(function (val) {
-                    const s = String(val || '').trim();
-                    if (!s) return;
-                    existing.add(s.toUpperCase());
-                    const m = s.match(dcReg);
-                    if (m && m[1]) {
-                        const num = parseInt(m[1], 10);
-                        if (!isNaN(num) && num < 1000000000 && num > max) {
-                            max = num;
-                        }
+                const val = pref === 'DC' ? (item.roll || item.id) : (item.id || item.roll);
+                const s = String(val || '').trim();
+                if (!s) return;
+                existing.add(s.toUpperCase());
+                const m = s.match(reg);
+                if (m && m[1]) {
+                    const num = parseInt(m[1], 10);
+                    if (!isNaN(num) && num < 1000000000 && num > max) {
+                        max = num;
                     }
-                });
+                }
             });
         }
+        const sep = pref.endsWith('-') ? '' : (pref === 'DC' ? '-' : '');
         let next = max + 1;
-        let candidate = 'DC-' + String(next).padStart(3, '0');
+        let candidate = pref + sep + String(next).padStart(3, '0');
         while (existing.has(candidate.toUpperCase())) {
             next++;
-            candidate = 'DC-' + String(next).padStart(3, '0');
+            candidate = pref + sep + String(next).padStart(3, '0');
         }
         return candidate;
     }
@@ -2680,11 +2681,10 @@
         const admissionDate = document.getElementById('new-stu-admission-date').value;
         const dueDate = nextMonthlyDueDate(admissionDate);
 
-        const newStudentId = getNextSequenceId(state.students, 'DC');
         const newStu = {
-            id: newStudentId,
+            id: getNextSequenceId(state.students, 'S'),
             createdAt: new Date().toISOString(),
-            roll: newStudentId,
+            roll: getNextSequenceId(state.students, 'DC'),
             name,
             parentName,
             phone,
@@ -5803,7 +5803,7 @@
         });
 
         const newTest = {
-            id: getNextSequenceId(state.offlineTests, 'T'),
+            id: getNextSequenceId(state.offlineTests, 'OT'),
             batchId,
             title: document.getElementById('test-title').value.trim(),
             subject: document.getElementById('test-subject').value.trim(),
