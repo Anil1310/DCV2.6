@@ -4,9 +4,10 @@
             return student && student.status !== 'Inactive' && student.status !== 'Blocked';
         });
         if (!batch) return state.currentRole === 'teacher' ? [] : activeStudents;
-        const batchStudentIds = batch.studentIds || [];
+        const batchStudentIds = Array.isArray(batch.studentIds) ? batch.studentIds : (Array.isArray(batch.student_ids) ? batch.student_ids : []);
         const list = activeStudents.filter(function (student) {
-            return batchStudentIds.some(function (identifier) {
+            const matchesBatchId = String(student.batchId || student.batch_id || '') === String(batch.id || '');
+            return matchesBatchId || batchStudentIds.some(function (identifier) {
                 return String(identifier) === String(student.id) || String(identifier) === String(student.roll);
             });
         });

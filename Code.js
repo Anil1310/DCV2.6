@@ -1735,11 +1735,16 @@ function getTeacherAssignedBatchIds_(teacherId) {
   const data = dbLoadAll() || apiGetInitialData();
   const teacher = (data.teachers || []).find(function (item) { return String(item.id) === String(teacherId || ''); });
   if (!teacher) return null;
+  const cleanTName = String(teacher.name || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/^(er\.|dr\.|mr\.|mrs\.|ms\.)\s*/i, '').trim();
   const assigned = {};
   (data.batches || []).forEach(function (batch) {
-    if (String(batch.teacherId || '') === String(teacher.id) ||
-      String(batch.teacher || '').trim().toLowerCase() === String(teacher.name || '').trim().toLowerCase() ||
-      String(batch.teacherEmail || '').trim().toLowerCase() === String(teacher.email || '').trim().toLowerCase()) {
+    const bTeacherId = String(batch.teacherId || batch.teacher_id || '');
+    const bTeacherEmail = String(batch.teacherEmail || batch.teacher_email || '').trim().toLowerCase();
+    const cleanBTeacher = String(batch.teacher || batch.lead_faculty || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/^(er\.|dr\.|mr\.|mrs\.|ms\.)\s*/i, '').trim();
+    const nameMatches = cleanTName && cleanBTeacher && (cleanTName === cleanBTeacher || cleanBTeacher.indexOf(cleanTName) !== -1 || cleanTName.indexOf(cleanBTeacher) !== -1);
+    if (bTeacherId === String(teacher.id) ||
+      (bTeacherEmail && bTeacherEmail === String(teacher.email || '').trim().toLowerCase()) ||
+      nameMatches) {
       assigned[String(batch.id)] = true;
     }
   });
@@ -1839,7 +1844,8 @@ function apiSaveDailyAttendance(payload) {
       }
     }
 
-    const batchStudentIds = Array.isArray(batch.studentIds) ? batch.studentIds.map(String) : [];
+    const rawBatchStudentIds = Array.isArray(batch.studentIds) ? batch.studentIds : (Array.isArray(batch.student_ids) ? batch.student_ids : []);
+    const batchStudentIds = rawBatchStudentIds.map(String);
     const otherBatchStudentIds = [];
     if (String(batch.id) === String(batches[0].id)) {
       batches.slice(1).forEach(function (otherBatch) {
@@ -1864,7 +1870,8 @@ function apiSaveDailyAttendance(payload) {
       if (student && (student.status === 'Inactive' || student.status === 'Blocked')) {
         throw new Error('This student is inactive or blocked.');
       }
-      const isInBatch = !batchStudentIds.length || batchStudentIds.some(function (id) {
+      const matchesStudentBatchId = student && String(student.batchId || student.batch_id || '') === String(batch.id || '');
+      const isInBatch = !batchStudentIds.length || matchesStudentBatchId || batchStudentIds.some(function (id) {
         return id.toLowerCase() === requestedStudentId.toLowerCase() ||
           id.toLowerCase() === studentId.toLowerCase() ||
           (student && (id.toLowerCase() === String(student.roll || '').toLowerCase() ||
