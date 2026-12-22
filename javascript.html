@@ -819,7 +819,8 @@
      ********************************************************************/
     const navItems = [
         { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-pie', roles: ['admin', 'teacher', 'student'] },
-        { id: 'batches', label: 'Batches & Students', icon: 'fa-users-rectangle', roles: ['admin', 'teacher', 'student'], req: '1' },
+        { id: 'batches', label: 'Batches', icon: 'fa-users-rectangle', roles: ['admin', 'teacher', 'student'], req: '1' },
+        { id: 'students', label: 'Students', icon: 'fa-user-graduate', roles: ['admin', 'teacher'] },
         { id: 'attendance', label: 'Attendance', icon: 'fa-calendar-check', roles: ['admin', 'teacher', 'student'] },
         { id: 'fees', label: 'Student Fees & Reminders', icon: 'fa-indian-rupee-sign', roles: ['admin'], req: '2, 5' },
         { id: 'access', label: 'Access Control', icon: 'fa-user-gear', roles: ['admin'], req: '11' },
@@ -1754,6 +1755,9 @@
                 case 'batches':
                     container.innerHTML = renderBatchesView();
                     break;
+                case 'students':
+                    container.innerHTML = (state.currentRole === 'admin' || state.currentRole === 'developer' || state.currentRole === 'teacher') ? renderStudentsView() : '';
+                    break;
                 case 'attendance':
                     container.innerHTML = (state.currentRole === 'student') ? renderStudentAttendanceView() : ((state.currentRole === 'admin' || state.currentRole === 'developer' || state.currentRole === 'teacher') ? renderAttendanceView() : '');
                     break;
@@ -1945,7 +1949,7 @@
                     ` : ''}
 
                     <!-- Top Metric Cards -->
-                    <div class="grid grid-cols-2 sm:grid-cols-2 ${state.currentRole === 'admin' || isStudent ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-2 sm:gap-4">
+                    <div class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-4">
                         <!-- Card 1: Batches -->
                         <div onclick="navigateTo('batches')" class="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2 group">
                             <div class="min-w-0">
@@ -1982,8 +1986,19 @@
                             </div>
                         </div>
 
-                        <!-- Card 4: Admin Fees Card OR Student Attendance Card -->
-                        ${state.currentRole === 'admin' ? `
+                        <!-- Card 4: Students Card (Dev/Teacher), Admin Fees Card, OR Student Attendance Card -->
+                        ${(state.currentRole === 'developer' || state.currentRole === 'teacher') ? `
+                        <div onclick="navigateTo('students')" class="bg-white p-3 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex items-center justify-between gap-2 group">
+                            <div class="min-w-0">
+                                <p class="text-[10px] sm:text-xs font-semibold text-slate-500 leading-tight">Active Students</p>
+                                <p data-dashboard-value="students-card-total" class="text-lg sm:text-2xl font-bold text-slate-900 mt-1 font-heading leading-tight">${totalStudents} Students</p>
+                                <p class="text-[9px] sm:text-xs text-violet-600 font-medium mt-1 leading-tight"><i class="fa-solid fa-user-graduate mr-1"></i>View Directory &amp; IDs</p>
+                            </div>
+                            <div class="w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center text-base sm:text-xl shrink-0 group-hover:bg-violet-600 group-hover:text-white transition">
+                                <i class="fa-solid fa-user-graduate"></i>
+                            </div>
+                        </div>
+                        ` : state.currentRole === 'admin' ? `
                         <div onclick="navigateTo('fees')" class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 text-white p-3 sm:p-5 rounded-2xl shadow-md hover:shadow-lg transition cursor-pointer flex items-center justify-between gap-2 group border border-indigo-900/50">
                             <div>
                                 <div class="flex items-center gap-2">
@@ -2271,6 +2286,153 @@
         if (state.currentRole === 'admin' || state.currentRole === 'developer') return true;
         if (state.currentRole === 'student') return String(state.activeStudentId || '') === String(studentId || '');
         return false;
+    }
+
+    function filterStudentsDirectory() {
+        const searchEl = document.getElementById('students-search-input');
+        const batchEl = document.getElementById('students-batch-filter');
+        window._studentsSearch = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        window._studentsBatchFilter = batchEl ? batchEl.value : '';
+        renderMainContent();
+    }
+
+    function renderStudentsView() {
+        const canManage = state.currentRole === 'admin' || state.currentRole === 'developer';
+        const allBatches = state.batches || [];
+        const activeStudents = (state.students || []).filter(s => s && String(s.status || 'Active').toLowerCase() !== 'inactive');
+        const q = String(window._studentsSearch || '').toLowerCase();
+        const bFilter = String(window._studentsBatchFilter || '');
+
+        const getBatchForStudent = (s) => {
+            if (!s) return null;
+            return allBatches.find(b => {
+                const ids = Array.isArray(b.studentIds) ? b.studentIds : (Array.isArray(b.student_ids) ? b.student_ids : []);
+                return String(b.id) === String(s.batchId || '') ||
+                    ids.some(id => String(id) === String(s.id) || String(id) === String(s.roll));
+            }) || null;
+        };
+
+        const filtered = activeStudents.filter(s => {
+            const batch = getBatchForStudent(s);
+            if (bFilter && (!batch || String(batch.id) !== bFilter)) return false;
+            if (!q) return true;
+            return [s.id, s.roll, s.name, s.parentName, s.phone, batch ? batch.name : '']
+                .some(v => String(v || '').toLowerCase().includes(q));
+        });
+
+        return `
+            <div class="fade-in space-y-5">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900 font-heading flex items-center gap-2">
+                            <i class="fa-solid fa-user-graduate text-violet-600"></i>
+                            Students Directory (${filtered.length} of ${activeStudents.length})
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Manage student records, IDs, assigned batches, and profiles separately from Batches.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openAddStudentToBatchModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition">
+                            <i class="fa-solid fa-user-plus"></i> Add / Enroll Student
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input id="students-search-input" type="text" value="${escapeAttr(window._studentsSearch || '')}" oninput="filterStudentsDirectory()" placeholder="Search by name, ID (S001), roll (DC-001), or phone..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <select id="students-batch-filter" onchange="filterStudentsDirectory()" class="sm:w-60 px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                        <option value="">All Batches (${allBatches.length})</option>
+                        ${allBatches.map(b => `<option value="${escapeAttr(b.id)}" ${bFilter === String(b.id) ? 'selected' : ''}>${escapeHtml(b.name || b.id)}</option>`).join('')}
+                    </select>
+                </div>
+
+                ${filtered.length === 0 ? `
+                <div class="bg-white p-10 rounded-2xl border border-slate-200 text-center">
+                    <i class="fa-solid fa-user-slash text-3xl text-slate-300 mb-2"></i>
+                    <p class="text-sm font-semibold text-slate-700">No students match your filter</p>
+                    <p class="text-xs text-slate-500 mt-1">Try clearing the search or enroll a new student.</p>
+                </div>
+                ` : `
+                <!-- Mobile cards -->
+                <div class="grid grid-cols-1 gap-3 md:hidden">
+                    ${filtered.map(s => {
+                        const batch = getBatchForStudent(s);
+                        return `
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-bold">${escapeHtml(s.id || '')}</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(s.roll || '')}</span>
+                                    </div>
+                                    <h3 class="text-sm font-bold text-slate-900 mt-1 truncate">${escapeHtml(s.name || 'Student')}</h3>
+                                    <p class="text-[11px] text-slate-500 mt-0.5 truncate"><i class="fa-solid fa-users-rectangle mr-1 text-indigo-500"></i>${escapeHtml(batch ? batch.name : 'Unassigned')}</p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5"><i class="fa-solid fa-phone mr-1 text-slate-400"></i>${escapeHtml(s.phone || '-')}</p>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">${escapeHtml(s.status || 'Active')}</span>
+                                    <p class="text-xs font-bold text-slate-800 mt-1.5">₹${(Number(s.monthlyFee) || 0).toLocaleString('en-IN')}/mo</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                                <button onclick="openStudentIdCard('${escapeAttr(s.id)}')" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold"><i class="fa-solid fa-id-card mr-1"></i>ID Card</button>
+                                ${canManage ? `
+                                <button onclick="openEditStudentModal('${escapeAttr(s.id)}')" class="flex-1 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 text-xs font-semibold transition"><i class="fa-solid fa-pen-to-square mr-1"></i>Edit</button>
+                                <button onclick="confirmRemoveStudent('${escapeAttr(s.id)}', '${escapeAttr(batch ? batch.id : '')}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 text-xs font-semibold transition"><i class="fa-solid fa-trash"></i></button>
+                                ` : ''}
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>
+
+                <!-- Desktop table -->
+                <div class="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3">ID / Roll</th>
+                                <th class="px-4 py-3">Student</th>
+                                <th class="px-4 py-3">Batch</th>
+                                <th class="px-4 py-3">Parent / Phone</th>
+                                <th class="px-4 py-3">Monthly Fee</th>
+                                <th class="px-4 py-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${filtered.map(s => {
+                                const batch = getBatchForStudent(s);
+                                return `
+                                <tr class="hover:bg-slate-50/70 transition">
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <span class="font-bold text-violet-700">${escapeHtml(s.id || '')}</span>
+                                        <span class="block text-[10px] text-slate-500">${escapeHtml(s.roll || '')}</span>
+                                    </td>
+                                    <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(s.name || 'Student')}</td>
+                                    <td class="px-4 py-3 text-slate-600">${escapeHtml(batch ? batch.name : 'Unassigned')}</td>
+                                    <td class="px-4 py-3 text-slate-600">
+                                        <span>${escapeHtml(s.parentName || '-')}</span>
+                                        <span class="block text-[10px] text-slate-400">${escapeHtml(s.phone || '-')}</span>
+                                    </td>
+                                    <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">₹${(Number(s.monthlyFee) || 0).toLocaleString('en-IN')}/mo</td>
+                                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <button onclick="openStudentIdCard('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-semibold"><i class="fa-solid fa-id-card mr-1"></i>ID Card</button>
+                                            ${canManage ? `
+                                            <button onclick="openEditStudentModal('${escapeAttr(s.id)}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition"><i class="fa-solid fa-pen-to-square mr-1"></i>Edit</button>
+                                            <button onclick="confirmRemoveStudent('${escapeAttr(s.id)}', '${escapeAttr(batch ? batch.id : '')}')" title="Delete student permanently" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 text-[11px] font-semibold transition"><i class="fa-solid fa-trash"></i></button>
+                                            ` : ''}
+                                        </div>
+                                    </td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                `}
+            </div>
+        `;
     }
 
     function renderBatchesView() {
