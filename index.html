@@ -2139,7 +2139,12 @@ window.DIVINE_PAGE_BACKENDS = {
         if (supabaseSyncTimer) clearTimeout(supabaseSyncTimer);
         supabaseSyncTimer = setTimeout(function () {
             syncPendingDataToSupabase().then(function (result) {
-                if (result && result.synced) updateSyncBadge('✓ Cloud Synced', 'success');
+                if (result && result.synced) {
+                    updateSyncBadge('✓ Cloud Synced', 'success');
+                    if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsBackup === 'function') {
+                        triggerAppsScriptSheetsBackup(true, false);
+                    }
+                }
             }).catch(function (error) {
                 console.warn('[Supabase] Sync notice:', error);
             });
@@ -3652,6 +3657,9 @@ window.DIVINE_PAGE_BACKENDS = {
                 }
                 if (typeof updateSyncBadge === 'function') {
                     updateSyncBadge('✓ Cloud Synced', 'success');
+                }
+                if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsBackup === 'function') {
+                    triggerAppsScriptSheetsBackup(true, false);
                 }
             }).catch(function (err) {
                 showToast('Attendance could not sync to DB.', 'error');
@@ -13383,6 +13391,36 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
         }
     }
 
+    const GAS_WEBAPP_EXEC_URL = 'https://script.google.com/macros/s/AKfycbzlbJUklVvhuJzIDoWv3a3CXY4trX435BiGD1JGIOeuYJC7PiR5lqI15Ymz0kFEpf0P/exec';
+    let gasSheetsBackupTimer = null;
+
+    function triggerAppsScriptSheetsBackup(enable, immediate) {
+        if (typeof google !== 'undefined' && google.script && google.script.run) return;
+        const run = function () {
+            const payload = enable
+                ? { action: 'backup_supabase_to_sheets' }
+                : { action: 'set_sheets_mirror', enable: false };
+            fetch(GAS_WEBAPP_EXEC_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            }).then(function () {
+                if (enable && typeof updateSyncBadge === 'function') {
+                    updateSyncBadge('✓ Sheets Backed Up', 'success');
+                }
+            }).catch(function (err) {
+                console.warn('[Sheets Backup] Background request error:', err);
+            });
+        };
+        if (immediate) {
+            run();
+            return;
+        }
+        if (gasSheetsBackupTimer) clearTimeout(gasSheetsBackupTimer);
+        gasSheetsBackupTimer = setTimeout(run, 1500);
+    }
+
     function handleSheetsBackupToggle(toggle) {
         if (!toggle) return;
         const enable = toggle.checked;
@@ -13400,9 +13438,14 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
         }
 
         if (typeof google === 'undefined' || !google.script || !google.script.run) {
-            showToast(enable
-                ? 'Google Sheets Cloud Backup enabled and saved.'
-                : 'Google Sheets Cloud Backup disabled and saved.', 'success');
+            triggerAppsScriptSheetsBackup(enable, true);
+            if (enable) {
+                updateSyncBadge('Backing up to Sheets…', 'info');
+                showToast('Google Sheets connected — syncing all Supabase tables in background…', 'info');
+            } else {
+                updateSyncBadge('✓ Saved', 'success');
+                showToast('Google Sheets Cloud Backup is OFF.', 'info');
+            }
             return;
         }
 

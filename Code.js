@@ -39,6 +39,10 @@ function doGet(e) {
         const res = apiCreateDummyDataAndSheets();
         return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
       }
+      if (act === 'backup_supabase_to_sheets') {
+        const res = apiBackupSupabaseToSheets();
+        return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+      }
     }
 
     const page = (e && e.parameter && e.parameter.page) ? String(e.parameter.page).toLowerCase() : 'index';
@@ -74,6 +78,33 @@ function doGet(e) {
  */
 function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+/**
+ * Web App POST Entrypoint (doPost) for standalone web browser -> Google Sheets backup sync
+ */
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const body = JSON.parse(raw || '{}');
+    const act = String(body.action || '').toLowerCase();
+    if (act === 'backup_supabase_to_sheets') {
+      const res = apiBackupSupabaseToSheets();
+      return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+    }
+    if (act === 'set_sheets_mirror') {
+      const enable = body.enable === true;
+      if (enable) {
+        const res = apiBackupSupabaseToSheets();
+        return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+      }
+      const res = apiSaveSettingsOnly({ sheetsMirrorEnabled: false });
+      return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ success: false, error: 'Unsupported action' })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ success: false, error: err.message || String(err) })).setMimeType(ContentService.MimeType.JSON);
+  }
 }
 
 /**

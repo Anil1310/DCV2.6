@@ -796,6 +796,9 @@
                 if (typeof updateSyncBadge === 'function') {
                     updateSyncBadge('✓ Cloud Synced', 'success');
                 }
+                if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsBackup === 'function') {
+                    triggerAppsScriptSheetsBackup(true, false);
+                }
             }).catch(function (err) {
                 showToast('Attendance could not sync to DB.', 'error');
                 console.warn('[Supabase] Direct attendance save error:', err);

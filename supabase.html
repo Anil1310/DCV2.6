@@ -845,7 +845,12 @@
         if (supabaseSyncTimer) clearTimeout(supabaseSyncTimer);
         supabaseSyncTimer = setTimeout(function () {
             syncPendingDataToSupabase().then(function (result) {
-                if (result && result.synced) updateSyncBadge('✓ Cloud Synced', 'success');
+                if (result && result.synced) {
+                    updateSyncBadge('✓ Cloud Synced', 'success');
+                    if (typeof google === 'undefined' && state.settings && state.settings.sheetsMirrorEnabled === true && typeof triggerAppsScriptSheetsBackup === 'function') {
+                        triggerAppsScriptSheetsBackup(true, false);
+                    }
+                }
             }).catch(function (error) {
                 console.warn('[Supabase] Sync notice:', error);
             });
