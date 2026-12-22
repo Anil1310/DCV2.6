@@ -10,253 +10,95 @@ function getDefaultSeedData() {
   const data = {
     batches: [
       {
-        id: 'b1',
-        name: 'JEE Advanced Target 2027 (Alpha Batch)',
-        subject: 'Physics, Chemistry & Mathematics',
-        schedule: 'Mon - Fri • 08:00 AM - 12:30 PM',
-        room: 'Lecture Hall 101 (Smart AC)',
-        teacher: 'Er. Rajesh Chahar (Ex-IITian)',
-        teacherId: 'tr1',
-        teacherEmail: 'rajesh.chahar@divineclasses.in',
-        studentIds: ['s1', 's2']
+        id: 'B001',
+        name: 'Sankalp JEE 2027',
+        subject: 'Physics, Chemistry & Maths',
+        schedule: 'Mon, Wed, Fri • 07:30 AM - 10:30 AM',
+        room: 'Hall A-101',
+        teacher: 'Er. Siddharth Malhotra',
+        teacherId: 'T001',
+        teacherEmail: 'siddharth.m@divineclasses.in',
+        studentIds: ['S001']
       },
       {
-        id: 'b2',
-        name: 'NEET Medical Dropper & Foundation (Bio-Elite)',
-        subject: 'Botany, Zoology, Physics & Chemistry',
-        schedule: 'Mon - Sat • 01:30 PM - 06:00 PM',
-        room: 'Medical Hall 202',
-        teacher: 'Dr. Sunita Sharma (M.D. AIIMS)',
-        teacherId: 'tr2',
-        teacherEmail: 'dr.sunita@divineclasses.in',
-        studentIds: ['s5', 's6']
+        id: 'B002',
+        name: 'Udaan NEET 2027',
+        subject: 'Biology, Physics & Chemistry',
+        schedule: 'Tue, Thu, Sat • 02:00 PM - 05:00 PM',
+        room: 'Hall B-201',
+        teacher: 'Dr. Anjali Bhatia',
+        teacherId: 'T004',
+        teacherEmail: 'anjali.bhatia@divineclasses.in',
+        studentIds: ['S002']
       },
       {
-        id: 'b3',
-        name: 'Class 10th CBSE Board Excellence & NTSE',
-        subject: 'Science, Mathematics & Social Science',
-        schedule: 'Tue, Thu, Sat • 04:30 PM - 07:00 PM',
-        room: 'Classroom 104',
-        teacher: 'Mr. Arvind Verma (M.Sc. Gold Medalist)',
-        teacherId: 'tr3',
-        teacherEmail: 'arvind.verma@divineclasses.in',
-        studentIds: ['s8', 's9']
+        id: 'B003',
+        name: 'Lakshya Class 12 Boards',
+        subject: 'Chemistry & Mathematics',
+        schedule: 'Mon - Thu • 04:00 PM - 06:00 PM',
+        room: 'Room C-102',
+        teacher: 'Dr. Meera Iyer',
+        teacherId: 'T002',
+        teacherEmail: 'meera.iyer@divineclasses.in',
+        studentIds: ['S003']
+      },
+      {
+        id: 'B004',
+        name: 'Shikhar Class 11 Foundation',
+        subject: 'Physics & Mathematics',
+        schedule: 'Tue, Thu, Sat • 05:15 PM - 07:15 PM',
+        room: 'Room C-105',
+        teacher: 'Prof. Harish Deshmukh',
+        teacherId: 'T003',
+        teacherEmail: 'harish.d@divineclasses.in',
+        studentIds: ['S004']
+      },
+      {
+        id: 'B005',
+        name: 'Aarambh Coding & Olympiad',
+        subject: 'Python & Logical Aptitude',
+        schedule: 'Sat - Sun • 10:00 AM - 12:30 PM',
+        room: 'Tech Lab 01',
+        teacher: 'Mr. Pranav Kulkarni',
+        teacherId: 'T005',
+        teacherEmail: 'pranav.k@divineclasses.in',
+        studentIds: ['S005']
       }
     ],
     students: [
-      { id: 's1', roll: 'DC-101', name: 'Aarav Sharma', phone: '+91 98765 43210', parentName: 'Rajesh Sharma', totalFee: 48000, paidFee: 32000, monthlyFee: 1000, dueDate: '2026-10-25', lastReminder: '2 days ago', password: 'password123', status: 'Active' },
-      { id: 's2', roll: 'DC-102', name: 'Priya Patel', phone: '+91 98234 56789', parentName: 'Mukesh Patel', totalFee: 48000, paidFee: 48000, monthlyFee: 1000, dueDate: 'Paid', lastReminder: '-', password: 'password123', status: 'Active' },
-      { id: 's5', roll: 'DC-201', name: 'Kabir Khan', phone: '+91 99110 02233', parentName: 'Imran Khan', totalFee: 52000, paidFee: 26000, monthlyFee: 1000, dueDate: '2026-10-20', lastReminder: '5 days ago', password: 'password123', status: 'Active' },
-      { id: 's6', roll: 'DC-202', name: 'Ananya Singh', phone: '+91 96543 21098', parentName: 'Virendra Singh', totalFee: 52000, paidFee: 52000, monthlyFee: 1000, dueDate: 'Paid', lastReminder: '-', password: 'password123', status: 'Active' },
-      { id: 's8', roll: 'DC-301', name: 'Ishita Das', phone: '+91 94443 32211', parentName: 'Subhash Das', totalFee: 30000, paidFee: 22000, monthlyFee: 1000, dueDate: '2026-10-22', lastReminder: 'Never', password: 'password123', status: 'Active' },
-      { id: 's9', roll: 'DC-302', name: 'Yashvardhan Chauhan', phone: '+91 93123 45678', parentName: 'Manoj Chauhan', totalFee: 30000, paidFee: 30000, monthlyFee: 1000, dueDate: 'Paid', lastReminder: '-', password: 'password123', status: 'Active' }
+      { id: 'S001', roll: 'DC-001', name: 'Vivaan Saxena', phone: '9899110501', parentName: 'Rajeev Saxena', totalFee: 0, paidFee: 9000, monthlyFee: 3000, dueDate: '2027-01-15', lastReminder: 'Never', password: 'stu123', status: 'Active', admissionDate: '2026-09-15', batchId: 'B001', photo: '' },
+      { id: 'S002', roll: 'DC-002', name: 'Tanvi Joshi', phone: '9899110502', parentName: 'Prakash Joshi', totalFee: 0, paidFee: 8000, monthlyFee: 2000, dueDate: '2027-01-20', lastReminder: 'Never', password: 'stu123', status: 'Active', admissionDate: '2026-09-20', batchId: 'B002', photo: '' },
+      { id: 'S003', roll: 'DC-003', name: 'Arjun Bansal', phone: '9899110503', parentName: 'Sanjay Bansal', totalFee: 0, paidFee: 4000, monthlyFee: 2000, dueDate: '2026-12-18', lastReminder: 'Never', password: 'stu123', status: 'Active', admissionDate: '2026-10-01', batchId: 'B003', photo: '' },
+      { id: 'S004', roll: 'DC-004', name: 'Sanya Arora', phone: '9899110504', parentName: 'Manish Arora', totalFee: 0, paidFee: 5000, monthlyFee: 2500, dueDate: '2027-01-05', lastReminder: 'Never', password: 'stu123', status: 'Active', admissionDate: '2026-10-08', batchId: 'B004', photo: '' },
+      { id: 'S005', roll: 'DC-005', name: 'Devansh Tiwari', phone: '9899110505', parentName: 'Alok Tiwari', totalFee: 0, paidFee: 3000, monthlyFee: 1500, dueDate: '2026-12-20', lastReminder: 'Never', password: 'stu123', status: 'Active', admissionDate: '2026-10-14', batchId: 'B005', photo: '' }
     ],
     materials: [
-      {
-        id: 'm1',
-        batchId: 'b1',
-        title: 'Rotational Dynamics - Advanced DPP #05 with Step Hints',
-        category: 'Assignment PDF',
-        uploadDate: '12 Oct 2026',
-        uploadedBy: 'Er. Rajesh Chahar',
-        fileSize: '2.4 MB',
-        downloads: 48,
-        description: '50 tough multi-concept questions covering Moment of Inertia, Conservation of Angular Momentum, and Pure Rolling on incline.'
-      },
-      {
-        id: 'm2',
-        batchId: 'b1',
-        title: 'Chemical Equilibrium & Ionic Equilibria Formula Booster Sheet',
-        category: 'Worksheet',
-        uploadDate: '14 Oct 2026',
-        uploadedBy: 'Dr. Meera Krishnan',
-        fileSize: '1.1 MB',
-        downloads: 39,
-        description: 'Complete high-yield shortcut formulas, Ostwald dilution law, buffer solutions, and solubility product numerical tables.'
-      },
-      {
-        id: 'm3',
-        batchId: 'b1',
-        title: 'Divine Classes JEE Mock Test #03 (Paper 1 & 2 + Answer Key)',
-        category: 'Test Paper',
-        uploadDate: '10 Oct 2026',
-        uploadedBy: 'Er. Rajesh Chahar',
-        fileSize: '3.6 MB',
-        downloads: 55,
-        description: 'Official full-syllabus simulation offline test paper held on Sunday with detailed marking scheme and video solution links.'
-      },
-      {
-        id: 'm4',
-        batchId: 'b2',
-        title: 'NEET Human Genetics & Molecular Biology NCERT Drill',
-        category: 'Worksheet',
-        uploadDate: '13 Oct 2026',
-        uploadedBy: 'Dr. Sunita Sharma',
-        fileSize: '2.8 MB',
-        downloads: 42,
-        description: 'Line-by-line NCERT diagram drills, pedigree charts, and 120 assertion-reason practice questions.'
-      },
-      {
-        id: 'm5',
-        batchId: 'b3',
-        title: 'CBSE 10th Standard Mathematics Real Numbers & Polynomials Board Paper',
-        category: 'Test Paper',
-        uploadDate: '11 Oct 2026',
-        uploadedBy: 'Mr. Arvind Verma',
-        fileSize: '1.4 MB',
-        downloads: 31,
-        description: 'CBSE previous 10-year question compilation with step-marking criteria for term exams.'
-      }
+      { id: 'M001', batchId: 'B001', batchName: 'Sankalp JEE 2027', title: 'Wave Optics Formula Booklet', subject: 'Physics', category: 'Notes', type: 'PDF', uploadDate: '2026-12-09', date: '2026-12-09', uploadedBy: 'Er. Siddharth Malhotra', fileSize: '1.6 MB', downloads: 12, description: 'Quick revision formulas and solved JEE problems.', downloadUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', driveUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+      { id: 'M002', batchId: 'B002', batchName: 'Udaan NEET 2027', title: 'Endocrine System Mind Map', subject: 'Biology', category: 'Notes', type: 'PDF', uploadDate: '2026-12-11', date: '2026-12-11', uploadedBy: 'Dr. Anjali Bhatia', fileSize: '2.4 MB', downloads: 9, description: 'High-yield visual summary for NEET revision.', downloadUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', driveUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+      { id: 'M003', batchId: 'B003', batchName: 'Lakshya Class 12 Boards', title: 'Coordination Compounds PYQs', subject: 'Chemistry', category: 'Assignment', type: 'PDF', uploadDate: '2026-12-14', date: '2026-12-14', uploadedBy: 'Dr. Meera Iyer', fileSize: '1.9 MB', downloads: 15, description: 'Previous 10 years CBSE board questions with solutions.', downloadUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', driveUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+      { id: 'M004', batchId: 'B004', batchName: 'Shikhar Class 11 Foundation', title: 'Probability Practice Set 03', subject: 'Mathematics', category: 'DPP', type: 'PDF', uploadDate: '2026-12-17', date: '2026-12-17', uploadedBy: 'Prof. Harish Deshmukh', fileSize: '1.3 MB', downloads: 8, description: 'Daily practice sheet with answer key.', downloadUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', driveUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+      { id: 'M005', batchId: 'B005', batchName: 'Aarambh Coding & Olympiad', title: 'Python Recursion Workbook', subject: 'Computer Science', category: 'Workbook', type: 'PDF', uploadDate: '2026-12-21', date: '2026-12-21', uploadedBy: 'Mr. Pranav Kulkarni', fileSize: '2.0 MB', downloads: 11, description: 'Step-by-step exercises for recursion and backtracking.', downloadUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', driveUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' }
     ],
     offlineTests: [
-      {
-        id: 't1',
-        batchId: 'b1',
-        title: 'Offline Minor Test #1 - Kinematics, NLM & Vectors',
-        subject: 'Physics',
-        date: '05 Oct 2026',
-        maxMarks: 100,
-        marks: {
-          's1': { score: 92, remarks: 'Outstanding conceptual clarity!' },
-          's2': { score: 96, remarks: 'Batch Topper • Flawless calculations' }
-        }
-      },
-      {
-        id: 't2',
-        batchId: 'b1',
-        title: 'Offline Grand Test #2 - Physical & Inorganic Chemistry',
-        subject: 'Chemistry',
-        date: '12 Oct 2026',
-        maxMarks: 100,
-        marks: {
-          's1': { score: 89, remarks: 'Great improvement in thermodynamics' },
-          's2': { score: 94, remarks: 'Excellent stoichiometry work' }
-        }
-      },
-      {
-        id: 't3',
-        batchId: 'b2',
-        title: 'NEET Offline Minor Test - Cell Division & Plant Kingdom',
-        subject: 'Biology',
-        date: '08 Oct 2026',
-        maxMarks: 720,
-        marks: {
-          's5': { score: 628, remarks: 'Strong Botany score, revise meiosis stages' },
-          's6': { score: 680, remarks: 'Top Ranker in Divine Classes! AIIMS caliber' }
-        }
-      },
-      {
-        id: 't4',
-        batchId: 'b3',
-        title: 'Class 10 CBSE Offline Term Assessment #1',
-        subject: 'Mathematics & Science',
-        date: '09 Oct 2026',
-        maxMarks: 80,
-        marks: {
-          's8': { score: 73, remarks: 'Neat geometry diagrams and proofs' },
-          's9': { score: 78, remarks: 'Excellent, 100% accuracy in Algebra' }
-        }
-      }
+      { id: 'OT001', batchId: 'B001', title: 'Electrostatics & Optics Test', name: 'Electrostatics & Optics Test', subject: 'Physics', date: '2026-12-09', maxMarks: 100, marks: { 'S001': 91 } },
+      { id: 'OT002', batchId: 'B002', title: 'Human Physiology Mock', name: 'Human Physiology Mock', subject: 'Biology', date: '2026-12-11', maxMarks: 100, marks: { 'S002': 86 } },
+      { id: 'OT003', batchId: 'B003', title: 'Coordination Compounds Quiz', name: 'Coordination Compounds Quiz', subject: 'Chemistry', date: '2026-12-14', maxMarks: 50, marks: { 'S003': 42 } },
+      { id: 'OT004', batchId: 'B004', title: 'Matrices & Determinants Test', name: 'Matrices & Determinants Test', subject: 'Mathematics', date: '2026-12-17', maxMarks: 100, marks: { 'S004': 78 } },
+      { id: 'OT005', batchId: 'B005', title: 'Python Logic Challenge', name: 'Python Logic Challenge', subject: 'Computer Science', date: '2026-12-21', maxMarks: 50, marks: { 'S005': 47 } }
     ],
     teachers: [
-      {
-        id: 'tr1',
-        name: 'Er. Rajesh Chahar',
-        subject: 'Senior Physics Faculty & Academic Director',
-        qualification: 'B.Tech (IIT Roorkee), M.Tech',
-        experience: '15+ Years Experience',
-        email: 'rajesh.chahar@divineclasses.in',
-        phone: '+91 95556 78753',
-        specialization: 'Rotational Dynamics, Electromagnetism & JEE Advanced Strategy',
-        bio: 'Founder of Divine Classes. Mentored 800+ IITians and NITians. Known for breaking down complex physics into crystal-clear intuitive models.',
-        avatarColor: 'bg-slate-600',
-        initials: 'RC',
-        password: 'teacher123',
-        status: 'Active'
-      },
-      {
-        id: 'tr2',
-        name: 'Dr. Sunita Sharma',
-        subject: 'Head of Biology & Medical Entrance Wing',
-        qualification: 'M.B.B.S, M.D. (AIIMS New Delhi)',
-        experience: '12+ Years Experience',
-        email: 'dr.sunita@divineclasses.in',
-        phone: '+91 98234 56789',
-        specialization: 'Human Physiology, Genetics & High-Yield NEET Revision',
-        bio: 'Former clinical fellow turned passionate NEET coach. Produced multiple top-100 All India Ranks in NEET-UG with 350+/360 biology scores.',
-        avatarColor: 'from-emerald-600 to-teal-600',
-        initials: 'SS',
-        password: 'teacher123',
-        status: 'Active'
-      },
-      {
-        id: 'tr3',
-        name: 'Mr. Arvind Verma',
-        subject: 'Mathematics Mentor & Olympiad Specialist',
-        qualification: 'M.Sc. Mathematics (Gold Medalist)',
-        experience: '11+ Years Experience',
-        email: 'arvind.verma@divineclasses.in',
-        phone: '+91 98345 67890',
-        specialization: 'Calculus, Vectors-3D & Rapid Problem Solving Shortcuts',
-        bio: 'Celebrated for transforming mathematics from a feared subject into a scoring powerhouse. Author of shortcut trick compilations for competitive tests.',
-        avatarColor: 'from-slate-500 to-orange-600',
-        initials: 'AV',
-        password: 'teacher123',
-        status: 'Active'
-      },
-      {
-        id: 'tr4',
-        name: 'Dr. Meera Krishnan',
-        subject: 'Senior Chemistry Faculty (Organic & Physical)',
-        qualification: 'Ph.D. Chemistry (IISc Bangalore)',
-        experience: '10+ Years Experience',
-        email: 'meera.krishnan@divineclasses.in',
-        phone: '+91 98456 78901',
-        specialization: 'Named Reaction Mechanisms, Thermodynamics & GOC',
-        bio: 'Believes in zero rote-memorization. Uses molecular 3D models to make organic synthesis reaction pathways stick effortlessly.',
-        avatarColor: 'from-purple-600 to-pink-600',
-        initials: 'MK',
-        password: 'teacher123',
-        status: 'Active'
-      }
+      { id: 'T001', name: 'Er. Siddharth Malhotra', subject: 'Physics', qualification: 'B.Tech (IIT Bombay)', experience: '11+ Years', email: 'siddharth.m@divineclasses.in', phone: '9811220101', specialization: 'Modern Physics & Optics', bio: 'Guides JEE Advanced aspirants with visual problem-solving methods.', avatarColor: 'from-indigo-600 to-blue-600', initials: 'SM', password: 'teach123', status: 'Active', photo: '' },
+      { id: 'T002', name: 'Dr. Meera Iyer', subject: 'Chemistry', qualification: 'Ph.D. Chemistry (DU)', experience: '9+ Years', email: 'meera.iyer@divineclasses.in', phone: '9811220102', specialization: 'Inorganic & Coordination Chemistry', bio: 'Focused on NCERT mastery and fast exam-ready tricks.', avatarColor: 'from-emerald-600 to-teal-600', initials: 'MI', password: 'teach123', status: 'Active', photo: '' },
+      { id: 'T003', name: 'Prof. Harish Deshmukh', subject: 'Mathematics', qualification: 'M.Sc. Mathematics (IISc)', experience: '14+ Years', email: 'harish.d@divineclasses.in', phone: '9811220103', specialization: 'Algebra, Matrices & Probability', bio: 'Known for crystal-clear proofs and timed mock test coaching.', avatarColor: 'from-violet-600 to-purple-600', initials: 'HD', password: 'teach123', status: 'Active', photo: '' },
+      { id: 'T004', name: 'Dr. Anjali Bhatia', subject: 'Biology', qualification: 'MBBS, M.D. (Maulana Azad)', experience: '10+ Years', email: 'anjali.bhatia@divineclasses.in', phone: '9811220104', specialization: 'Human Physiology & Ecology', bio: 'Mentors NEET toppers with high-yield diagram revisions.', avatarColor: 'from-rose-600 to-pink-600', initials: 'AB', password: 'teach123', status: 'Active', photo: '' },
+      { id: 'T005', name: 'Mr. Pranav Kulkarni', subject: 'Computer Science & Aptitude', qualification: 'M.Tech (IIIT Hyderabad)', experience: '7+ Years', email: 'pranav.k@divineclasses.in', phone: '9811220105', specialization: 'Python, Logic & Olympiad Prep', bio: 'Builds strong analytical and coding foundations for boards and contests.', avatarColor: 'from-amber-500 to-orange-600', initials: 'PK', password: 'teach123', status: 'Active', photo: '' }
     ],
     gallery: [
-      {
-        id: 'g1',
-        title: 'JEE Advanced 2026 - All India Top 100 Toppers Felicitation',
-        category: 'Result Banner',
-        date: 'June 2026',
-        caption: 'Divine Classes champions shine bright! AIR 14, AIR 28, and 18 students securing 99.5+ percentile in JEE Advanced.',
-        badge: 'AIR 14, 28, 64',
-        imageUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80'
-      },
-      {
-        id: 'g2',
-        title: 'NEET Medical Selections Felicitation Ceremony',
-        category: 'Result Banner',
-        date: 'June 2026',
-        caption: '46 selections in Govt. Medical Colleges including AIIMS, MAMC, and LHMC. Highest score: 685/720.',
-        badge: '685/720 Highest',
-        imageUrl: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80'
-      },
-      {
-        id: 'g3',
-        title: 'Interactive Smart AC Classroom & Doubt Clearing Sessions',
-        category: 'Classroom Photo',
-        date: 'September 2026',
-        caption: 'Lecture Hall 101 equipped with interactive smart panels, live problem projections, and ergonomic seating.',
-        badge: 'Smart Hall 101',
-        imageUrl: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=800&q=80'
-      },
-      {
-        id: 'g4',
-        title: 'Annual Merit Scholarship & Trophy Distribution Day',
-        category: 'Event',
-        date: 'August 2026',
-        caption: 'Over ₹5 Lakhs worth of merit-cum-means scholarships awarded to meritorious students by Divine Classes management.',
-        badge: 'Annual Day',
-        imageUrl: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80'
-      }
+      { id: 'G001', title: 'Winter Olympiad Achievers', category: 'Results', date: '2026-12-03', caption: 'Students honored for top regional Olympiad rankings.', badge: 'Gold Medalist', imageUrl: 'https://picsum.photos/seed/divine101/800/450' },
+      { id: 'G002', title: 'Parent-Teacher Connect Day', category: 'Events', date: '2026-12-07', caption: 'Productive mid-session review with parents and mentors.', badge: 'PTM 2026', imageUrl: 'https://picsum.photos/seed/divine102/800/450' },
+      { id: 'G003', title: 'Biology Microscopy Session', category: 'Campus', date: '2026-12-11', caption: 'Hands-on practical session for NEET aspirants.', badge: 'Practical Lab', imageUrl: 'https://picsum.photos/seed/divine103/800/450' },
+      { id: 'G004', title: 'JEE Strategy Bootcamp', category: 'Events', date: '2026-12-15', caption: 'Full-day time management and mock test workshop.', badge: 'Bootcamp', imageUrl: 'https://picsum.photos/seed/divine104/800/450' },
+      { id: 'G005', title: 'Weekend Coding Hackathon', category: 'Campus', date: '2026-12-20', caption: 'Foundation batch built mini Python quiz apps.', badge: 'Hackathon', imageUrl: 'https://picsum.photos/seed/divine105/800/450' }
     ],
     externalLinks: [
       {
@@ -321,44 +163,18 @@ function getDefaultSeedData() {
       }
     ],
     feedbacks: [
-      {
-        id: 'f1',
-        authorName: 'Rajesh Sharma (Parent of Aarav Sharma)',
-        role: 'Parent',
-        batchName: 'JEE Advanced Target 2027 (Alpha Batch)',
-        category: 'Teaching Quality',
-        rating: 5,
-        date: '13 Oct 2026',
-        comment: 'Divine Classes has transformed Aarav’s problem-solving approach. Er. Rajesh Chahar sir’s physics lectures and individual doubt attention are exceptional!'
-      },
-      {
-        id: 'f2',
-        authorName: 'Ananya Singh',
-        role: 'Student',
-        batchName: 'NEET Medical Dropper & Foundation',
-        category: 'Study Material',
-        rating: 5,
-        date: '10 Oct 2026',
-        comment: 'The offline test analysis and Dr. Sunita ma’am’s NCERT biology booster worksheets are the main reason my mock test scores jumped from 520 to 660+!'
-      },
-      {
-        id: 'f3',
-        authorName: 'Sanjay Gupta (Parent of Rohan Gupta)',
-        role: 'Parent',
-        batchName: 'JEE Advanced Target 2027 (Alpha Batch)',
-        category: 'Offline Test Series',
-        rating: 5,
-        date: '06 Oct 2026',
-        comment: 'Very disciplined institute. Receiving regular offline test marks and updates gives us complete peace of mind about our ward’s exam prep.'
-      }
+      { id: 'F001', authorName: 'Vivaan Saxena', role: 'Student', batchName: 'Sankalp JEE 2027', category: 'Teaching Quality', rating: 5, date: '2026-12-10', comment: 'Optics derivations became super intuitive after the lab session.' },
+      { id: 'F002', authorName: 'Prakash Joshi (Parent)', role: 'Parent', batchName: 'Udaan NEET 2027', category: 'Communication', rating: 5, date: '2026-12-12', comment: 'Weekly marks reports help us track Tanvi’s NEET progress easily.' },
+      { id: 'F003', authorName: 'Arjun Bansal', role: 'Student', batchName: 'Lakshya Class 12 Boards', category: 'Study Material', rating: 4, date: '2026-12-15', comment: 'PYQ booklets saved a lot of revision time before pre-boards.' },
+      { id: 'F004', authorName: 'Sanya Arora', role: 'Student', batchName: 'Shikhar Class 11 Foundation', category: 'Teaching Quality', rating: 5, date: '2026-12-18', comment: 'Prof. Deshmukh explains every matrix concept from first principles.' },
+      { id: 'F005', authorName: 'Devansh Tiwari', role: 'Student', batchName: 'Aarambh Coding & Olympiad', category: 'Workshops', rating: 5, date: '2026-12-21', comment: 'The weekend hackathon was awesome and made recursion click!' }
     ],
     notifications: [
-      { id: 'monthly_fee_s1_demo', title: 'Demo fee reminder', message: 'Sample fee reminder for Aarav Sharma.', time: 'Demo', timestamp: Date.now() - 6000, read: false, targetRole: 'student', targetStudentId: 's1', actionTab: 'fees', batchName: 'JEE Advanced Target 2027 (Alpha Batch)', isDummy: true },
-      { id: 'monthly_fee_s2_demo', title: 'Demo fee reminder', message: 'Sample fee reminder for Priya Patel.', time: 'Demo', timestamp: Date.now() - 5000, read: false, targetRole: 'student', targetStudentId: 's2', actionTab: 'fees', batchName: 'JEE Advanced Target 2027 (Alpha Batch)', isDummy: true },
-      { id: 'monthly_fee_s5_demo', title: 'Demo fee reminder', message: 'Sample fee reminder for Kabir Khan.', time: 'Demo', timestamp: Date.now() - 4000, read: false, targetRole: 'student', targetStudentId: 's5', actionTab: 'fees', batchName: 'NEET Medical Dropper & Foundation (Bio-Elite)', isDummy: true },
-      { id: 'monthly_fee_s6_demo', title: 'Demo fee reminder', message: 'Sample fee reminder for Ananya Singh.', time: 'Demo', timestamp: Date.now() - 3000, read: false, targetRole: 'student', targetStudentId: 's6', actionTab: 'fees', batchName: 'NEET Medical Dropper & Foundation (Bio-Elite)', isDummy: true },
-      { id: 'monthly_fee_s8_demo', title: 'Demo fee reminder', message: 'Sample fee reminder for Ishita Das.', time: 'Demo', timestamp: Date.now() - 2000, read: false, targetRole: 'student', targetStudentId: 's8', actionTab: 'fees', batchName: 'Class 10th CBSE Board Excellence & NTSE', isDummy: true },
-      { id: 'monthly_fee_s9_demo', title: 'Demo fee reminder', message: 'Sample fee reminder for Yashvardhan Chauhan.', time: 'Demo', timestamp: Date.now() - 1000, read: false, targetRole: 'student', targetStudentId: 's9', actionTab: 'fees', batchName: 'Class 10th CBSE Board Excellence & NTSE', isDummy: true }
+      { id: 'N001', title: 'New Formula Booklet', message: 'Wave Optics Formula Booklet uploaded for Sankalp JEE 2027.', time: '5m ago', timestamp: Date.now() - 5000, read: false, targetRole: 'student', actionTab: 'materials', materialId: 'M001', batchName: 'Sankalp JEE 2027' },
+      { id: 'N002', title: 'NEET Mock Scores Live', message: 'Human Physiology Mock marks are ready to view.', time: '20m ago', timestamp: Date.now() - 4000, read: false, targetRole: 'student', actionTab: 'marks', batchName: 'Udaan NEET 2027' },
+      { id: 'N003', title: 'Attendance Saved', message: 'Today’s attendance marked for all 5 active batches.', time: '35m ago', timestamp: Date.now() - 3000, read: false, targetRole: 'teacher', actionTab: 'attendance', batchName: 'Lakshya Class 12 Boards' },
+      { id: 'N004', title: 'Fee Due Alert', message: 'Monthly tuition due for Arjun Bansal and Devansh Tiwari.', time: '1h ago', timestamp: Date.now() - 2000, read: false, targetRole: 'admin', actionTab: 'fees', batchName: 'Lakshya Class 12 Boards' },
+      { id: 'N005', title: 'Hackathon Photos Added', message: 'Check out the Weekend Coding Hackathon highlights in Gallery.', time: '2h ago', timestamp: Date.now() - 1000, read: false, targetRole: 'all', actionTab: 'gallery', batchName: 'Aarambh Coding & Olympiad' }
     ],
     settings: {
       instituteName: 'Divine Classes',
@@ -394,106 +210,8 @@ function getDefaultSeedData() {
     }
   };
 
-  // Protected institute batches (b1 to b3) retain their authentic records; do not create b4, b5, b6.
-
-
-  for (let i = 6; i <= 6; i++) {
-    data.materials.push({
-      id: 'm' + i,
-      batchId: 'b' + (((i - 1) % 3) + 1),
-      title: '[DEMO] Sample Study Resource ' + String(i).padStart(2, '0'),
-      category: ['Worksheet', 'Assignment PDF', 'Test Paper'][i % 3],
-      uploadDate: '30 Oct 2026',
-      uploadedBy: 'Demo Faculty',
-      fileSize: 'Sample',
-      downloads: 0,
-      description: 'Placeholder demo material for testing the Materials Repository. No real file is attached.'
-    });
-  }
-
-  for (let i = 5; i <= 6; i++) {
-    const studentId = i === 5 ? 's1' : 's5';
-    data.offlineTests.push({
-      id: 't' + i,
-      batchId: 'b' + (((i - 1) % 3) + 1),
-      title: '[DEMO] Sample Assessment ' + String(i).padStart(2, '0'),
-      subject: ['Physics', 'Chemistry', 'Mathematics'][i % 3],
-      date: '30 Oct 2026',
-      maxMarks: 100,
-      marks: {},
-      isDummy: true
-    });
-    data.offlineTests[data.offlineTests.length - 1].marks[studentId] = {
-      score: 60 + (i * 3),
-      remarks: '[DEMO] Sample marks for layout and report testing.'
-    };
-  }
-
-  for (let i = 5; i <= 6; i++) {
-    const n = String(i).padStart(2, '0');
-    data.teachers.push({
-      id: 'tr' + i,
-      name: 'Demo Faculty ' + n,
-      subject: 'Sample Subject ' + n,
-      qualification: 'Demo qualification',
-      experience: 'Sample experience',
-      email: 'demo.faculty' + n + '@example.invalid',
-      phone: '',
-      specialization: 'Demo profile for testing only',
-      bio: 'This is a placeholder demo teacher record.',
-      avatarColor: 'from-slate-600 to-slate-800',
-      initials: 'DF',
-      password: 'demo-only',
-      status: 'Active'
-    });
-  }
-
-  const demoGalleryImage = 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=800&q=80';
-  for (let i = 5; i <= 6; i++) {
-    const n = String(i).padStart(2, '0');
-    data.gallery.push({
-      id: 'g' + i,
-      title: '[DEMO] Sample Gallery Item ' + n,
-      category: 'Demo Preview',
-      date: '30 Oct 2026',
-      caption: 'Placeholder gallery entry for testing only; it does not represent a real result or event.',
-      badge: 'DEMO',
-      imageUrl: demoGalleryImage
-    });
-  }
-
-  const demoBatchNames = ['JEE Advanced Target 2027 (Alpha Batch)', 'NEET Medical Dropper & Foundation (Bio-Elite)', 'Class 10th CBSE Board Excellence & NTSE'];
-  for (let i = 4; i <= 6; i++) {
-    const n = String(i).padStart(2, '0');
-    data.feedbacks.push({
-      id: 'f' + i,
-      authorName: 'Demo Respondent ' + n,
-      role: i % 2 ? 'Student' : 'Parent',
-      batchName: demoBatchNames[i - 4] || 'Class 10th CBSE Board Excellence & NTSE',
-      category: 'Demo Feedback',
-      rating: 5,
-      date: '30 Oct 2026',
-      comment: '[DEMO] Placeholder feedback record for testing only; not a real testimonial.'
-    });
-  }
-
-  // Real coaching records are NEVER marked dummy. Only explicitly created sample demo entries are flagged.
-  ['batches', 'students', 'materials', 'offlineTests', 'teachers', 'gallery', 'feedbacks'].forEach(function (col) {
-    (data[col] || []).forEach(function (rec) {
-      if (!rec) return;
-      const name = String(rec.name || rec.title || '');
-      if (name.startsWith('[DEMO]') || name.startsWith('Demo ')) {
-        rec.isDummy = true;
-      }
-    });
-  });
-  data.notifications.forEach(function (notification) {
-    if (notification && String(notification.title || '').startsWith('Demo')) {
-      notification.isDummy = true;
-    }
-  });
-  // External links stay visible when demo data is hidden; demo placeholders are
-  // still labeled so they can be identified in sheets and exports.
+  // Canonical seed dataset contains exactly 5 standardized records per table.
+  // externalLinks and settings remain untouched.
   return data;
 }
 
