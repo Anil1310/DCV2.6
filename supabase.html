@@ -257,19 +257,81 @@
         return 'DIVINE_SUPABASE_SYNC_SNAPSHOT_' + supabaseStableFingerprint(getSupabaseApiUrl());
     }
 
+    const SUPABASE_SYNC_COLLECTIONS = [
+        { stateKey: 'batches', table: 'batches', altTable: 'batches_roster', idCol: 'id', altIdCol: 'batch_id' },
+        { stateKey: 'students', table: 'students', altTable: 'students_master', idCol: 'id', altIdCol: 'roll_no' },
+        { stateKey: 'teachers', table: 'teachers', altTable: 'teachers_roster', idCol: 'id', altIdCol: 'teacher_id' },
+        { stateKey: 'materials', table: 'materials', altTable: 'materials_repository', idCol: 'id', altIdCol: 'material_id' },
+        { stateKey: 'offlineTests', table: 'offline_tests', altTable: 'offline_test_marks', idCol: 'id', altIdCol: 'test_id' },
+        { stateKey: 'gallery', table: 'gallery', altTable: 'gallery_banners', idCol: 'id', altIdCol: 'banner_id' },
+        { stateKey: 'externalLinks', table: 'external_links', altTable: 'external_links_hub', idCol: 'id', altIdCol: 'link_id' },
+        { stateKey: 'feedbacks', table: 'feedbacks', altTable: 'feedback_responses', idCol: 'id', altIdCol: 'row_id' },
+        { stateKey: 'notifications', table: 'notifications', idCol: 'id' },
+        { stateKey: 'attendanceRecords', table: 'attendance', altTable: 'attendance_register', idCol: 'id' }
+    ];
+
+    function getSupabaseRecordId(record, stateKey) {
+        if (!record || typeof record !== 'object') return '';
+        if (stateKey === 'students') return String(record.id || record.roll || '');
+        if (stateKey === 'attendanceRecords') {
+            if (record.id != null && String(record.id) !== '') return String(record.id);
+            const date = String(record.date || '');
+            const batchId = String(record.batchId || record.batch_id || '');
+            const studentId = String(record.studentId || record.student_id || '');
+            return (date && batchId && studentId) ? (date + '_' + batchId + '_' + studentId) : '';
+        }
+        return record.id != null ? String(record.id) : '';
+    }
+
     function rememberSupabaseSyncSnapshot() {
         const snapshot = {};
-        ['batches', 'students', 'teachers', 'materials', 'offlineTests'].forEach(function (key) {
-            snapshot[key] = {};
-            (state[key] || []).forEach(function (record) {
-                if (record && (record.id != null || record.roll != null)) {
-                    const idKey = String(record.id || record.roll);
-                    snapshot[key][idKey] = supabaseStableFingerprint(record);
+        SUPABASE_SYNC_COLLECTIONS.forEach(function (col) {
+            snapshot[col.stateKey] = {};
+            (state[col.stateKey] || []).forEach(function (record) {
+                const idKey = getSupabaseRecordId(record, col.stateKey);
+                if (idKey) {
+                    snapshot[col.stateKey][idKey] = supabaseStableFingerprint(record);
                 }
             });
         });
         try { localStorage.setItem(getSupabaseSyncSnapshotKey(), JSON.stringify(snapshot)); }
         catch (e) { }
+    }
+
+    async function deleteRemovedRowsFromSupabase(prevSnapshot) {
+        if (!prevSnapshot || typeof prevSnapshot !== 'object') return;
+        for (const col of SUPABASE_SYNC_COLLECTIONS) {
+            const prevIdsObj = prevSnapshot[col.stateKey];
+            if (!prevIdsObj || typeof prevIdsObj !== 'object') continue;
+            const currentIds = new Set();
+            (state[col.stateKey] || []).forEach(function (record) {
+                const idKey = getSupabaseRecordId(record, col.stateKey);
+                if (idKey) currentIds.add(idKey);
+            });
+            const removedIds = Object.keys(prevIdsObj).filter(function (id) {
+                return id && !currentIds.has(id);
+            });
+            if (!removedIds.length) continue;
+
+            // Delete in chunks of 50 to keep URL lengths safe
+            for (let i = 0; i < removedIds.length; i += 50) {
+                const chunk = removedIds.slice(i, i + 50);
+                const filter = chunk.map(function (id) { return encodeURIComponent(id); }).join(',');
+                let res = await supabaseFetch(col.table + '?' + col.idCol + '=in.(' + filter + ')', {
+                    method: 'DELETE',
+                    headers: { Prefer: 'return=minimal' }
+                });
+                if (!res.ok && col.altTable && col.altIdCol) {
+                    res = await supabaseFetch(col.altTable + '?' + col.altIdCol + '=in.(' + filter + ')', {
+                        method: 'DELETE',
+                        headers: { Prefer: 'return=minimal' }
+                    });
+                }
+                if (!res.ok) {
+                    console.warn('[Supabase] Delete propagation failed for ' + col.table + ' (HTTP ' + res.status + ')');
+                }
+            }
+        }
     }
 
     // DB metadata columns to strip from every row
@@ -498,6 +560,8 @@
             if (typeof saveStateLocally === 'function') saveStateLocally();
         }
 
+        const prevSnapshot = getSupabaseSyncSnapshot();
+        const syncTimestamp = new Date().toISOString();
         // 1. Upsert the complete state so a missing snapshot row is created too.
         const snapshotResponse = await supabaseFetch('db_json?on_conflict=snapshot_key', {
             method: 'POST',
@@ -505,13 +569,15 @@
             body: JSON.stringify({
                 snapshot_key: 'main',
                 payload: supabaseSafeSnapshot(state),
-                updated_at: new Date().toISOString()
+                updated_at: syncTimestamp
             })
         });
         if (!snapshotResponse.ok) {
             throw new Error('Could not save the full cloud snapshot (HTTP ' + snapshotResponse.status + '): ' +
                 await snapshotResponse.text().catch(function () { return ''; }));
         }
+        crossDeviceLastRemoteUpdatedAt = syncTimestamp;
+        await deleteRemovedRowsFromSupabase(prevSnapshot);
         async function upsertRows(tableName, conflictColumn, rows) {
             if (!rows.length) return;
             const response = await supabaseFetch(tableName + '?on_conflict=' + conflictColumn, {
@@ -1257,15 +1323,8 @@
                 if (typeof savePersistentSettingsToLocal === 'function') {
                     savePersistentSettingsToLocal();
                 }
-                const changedKeys = [];
-                const keysToCheck = ['batches', 'students', 'materials', 'offlineTests', 'teachers', 'gallery', 'externalLinks', 'feedbacks', 'notifications', 'attendanceRecords'];
-                keysToCheck.forEach(function(k) {
-                    if (JSON.stringify(beforeObj[k] || []) !== JSON.stringify(state[k] || [])) changedKeys.push(k);
-                });
-                if (JSON.stringify(beforeObj.settings || {}) !== JSON.stringify(state.settings || {})) changedKeys.push('settings');
-
                 const isAndroidApp = document.documentElement.classList.contains('android-app');
-                if (!isAndroidApp && canBackgroundRerenderMainContent(changedKeys)) {
+                if (!isAndroidApp && canBackgroundRerenderMainContent(['settings'])) {
                     if (typeof updateRoleUI === 'function') updateRoleUI();
                     if (typeof renderSidebar === 'function') renderSidebar();
                     if (typeof renderMainContentPreservingScroll === 'function') {
@@ -1334,6 +1393,7 @@
             state = Object.assign({}, payload, session);
             state.settings = Object.assign({}, session.settings || {}, payload.settings || {});
             saveStateLocally(true, true);
+            rememberSupabaseSyncSnapshot();
             if (typeof savePersistentSettingsToLocal === 'function') {
                 savePersistentSettingsToLocal();
             }
