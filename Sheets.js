@@ -458,8 +458,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
     if (!attendanceSheet) attendanceSheet = ss.insertSheet(ATTENDANCE_SHEET_NAME);
     const isWiped = Boolean(data.settings && (data.settings.dummyDataWiped === true || data.settings.dummyDataWiped === 'true'));
     if (Array.isArray(data.attendanceRecords) && data.attendanceRecords.length > 0) {
-      const seenAtt = {};
-      const attRows = [ATTENDANCE_HEADERS];
+      const latestByDayStudent = {};
       data.attendanceRecords.forEach(function(r) {
         if (!r || !r.date) return;
         const markedBy = String(r.markedBy || r.marked_by || '');
@@ -469,12 +468,17 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs) {
         const studentId = String(r.studentId || r.student_id || '');
         const status = String(r.status || 'Present');
         if (!dateStr || !batchId || !studentId) return;
-        const key = dateStr + '|' + batchId + '|' + studentId;
-        if (seenAtt[key]) return;
-        seenAtt[key] = true;
-        const tsVal = r.updatedAt || r.updated_at ? new Date(r.updatedAt || r.updated_at) : new Date();
-        attRows.push([dateStr, batchId, studentId, status, markedBy, isNaN(tsVal.getTime()) ? new Date() : tsVal]);
+        const key = dateStr + '|' + studentId;
+        const tsVal = r.updatedAt || r.updated_at ? new Date(r.updatedAt || r.updated_at) : new Date(0);
+        const tsMs = isNaN(tsVal.getTime()) ? 0 : tsVal.getTime();
+        if (!latestByDayStudent[key] || tsMs >= latestByDayStudent[key].tsMs) {
+          latestByDayStudent[key] = {
+            tsMs: tsMs,
+            row: [dateStr, batchId, studentId, status, markedBy, tsMs > 0 ? tsVal : new Date()]
+          };
+        }
       });
+      const attRows = [ATTENDANCE_HEADERS].concat(Object.keys(latestByDayStudent).map(function(k) { return latestByDayStudent[k].row; }));
       attendanceSheet.clear();
       attendanceSheet.getRange(1, 1, attRows.length, ATTENDANCE_HEADERS.length).setValues(attRows);
       attendanceSheet.getRange(1, 1, 1, ATTENDANCE_HEADERS.length).setFontWeight('bold').setBackground('#4f46e5').setFontColor('#ffffff');

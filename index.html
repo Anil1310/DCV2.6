@@ -2871,13 +2871,17 @@ window.DIVINE_PAGE_BACKENDS = {
         if ((state.currentRole === 'admin' || state.currentRole === 'developer') &&
             batches.length && batch.id === batches[0].id) {
             const otherBatchIds = [];
+            const otherBatchKeySet = new Set();
             batches.slice(1).forEach(function (otherBatch) {
-                (otherBatch.studentIds || []).forEach(function (identifier) {
+                otherBatchKeySet.add(String(otherBatch.id));
+                const ids = Array.isArray(otherBatch.studentIds) ? otherBatch.studentIds : (Array.isArray(otherBatch.student_ids) ? otherBatch.student_ids : []);
+                ids.forEach(function (identifier) {
                     otherBatchIds.push(String(identifier));
                 });
             });
             activeStudents.forEach(function (student) {
-                const isInOtherBatch = otherBatchIds.some(function (identifier) {
+                const sBatchId = String(student.batchId || student.batch_id || '');
+                const isInOtherBatch = (sBatchId && otherBatchKeySet.has(sBatchId)) || otherBatchIds.some(function (identifier) {
                     return identifier === String(student.id) || identifier === String(student.roll);
                 });
                 const alreadyListed = list.some(function (item) {
@@ -3578,14 +3582,18 @@ window.DIVINE_PAGE_BACKENDS = {
         };
         const updatedAt = new Date().toISOString();
 
-        // 1. Instantly update in-memory attendance state
+        // 1. Instantly update in-memory attendance state (one record per student per day)
         if (!Array.isArray(state.attendanceRecords)) state.attendanceRecords = [];
-        state.attendanceRecords = getUniqueAttendanceRecords(state.attendanceRecords, false);
+        state.attendanceRecords = getUniqueAttendanceRecords(state.attendanceRecords, true);
+        const upsertIdByStudent = {};
         entries.forEach(function (entry) {
-            const rowId = String(state.attendanceDate) + '_' + String(state.attendanceBatchId) + '_' + String(entry.studentId);
             const existingIdx = state.attendanceRecords.findIndex(function (r) {
-                return r.date === state.attendanceDate && String(r.studentId) === String(entry.studentId) && String(r.batchId) === String(state.attendanceBatchId);
+                return r.date === state.attendanceDate && String(r.studentId) === String(entry.studentId);
             });
+            const rowId = (existingIdx >= 0 && state.attendanceRecords[existingIdx].id)
+                ? String(state.attendanceRecords[existingIdx].id)
+                : (String(state.attendanceDate) + '_' + String(state.attendanceBatchId) + '_' + String(entry.studentId));
+            upsertIdByStudent[String(entry.studentId)] = rowId;
             const record = {
                 id: rowId,
                 date: state.attendanceDate,
@@ -3606,11 +3614,12 @@ window.DIVINE_PAGE_BACKENDS = {
             else if (typeof renderMainContent === 'function') renderMainContent();
         }
 
-        // 3. Direct immediate upsert to Supabase attendance table (never blocked by other tables)
+        // 3. Direct immediate upsert to Supabase attendance table (and remove any stale duplicate for same date+student)
         if (typeof supabaseFetch === 'function' && state.settings && state.settings.supabaseEnabled === true) {
             const directRows = entries.map(function (entry) {
+                const rowId = upsertIdByStudent[String(entry.studentId)] || (String(state.attendanceDate) + '_' + String(state.attendanceBatchId) + '_' + String(entry.studentId));
                 return {
-                    id: String(state.attendanceDate) + '_' + String(state.attendanceBatchId) + '_' + String(entry.studentId),
+                    id: rowId,
                     date: String(state.attendanceDate),
                     batch_id: String(state.attendanceBatchId),
                     student_id: String(entry.studentId),
@@ -3619,10 +3628,17 @@ window.DIVINE_PAGE_BACKENDS = {
                     updated_at: updatedAt
                 };
             });
-            supabaseFetch('attendance?on_conflict=id', {
-                method: 'POST',
-                headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-                body: JSON.stringify(directRows)
+            Promise.all(directRows.map(function (row) {
+                return supabaseFetch('attendance?date=eq.' + encodeURIComponent(row.date) + '&student_id=eq.' + encodeURIComponent(row.student_id) + '&id=neq.' + encodeURIComponent(row.id), {
+                    method: 'DELETE',
+                    headers: { Prefer: 'return=minimal' }
+                }).catch(function () {});
+            })).then(function () {
+                return supabaseFetch('attendance?on_conflict=id', {
+                    method: 'POST',
+                    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+                    body: JSON.stringify(directRows)
+                });
             }).then(function (res) {
                 if (!res.ok) {
                     res.text().catch(function () { return ''; }).then(function (txt) {

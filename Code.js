@@ -1914,7 +1914,7 @@ function apiSaveDailyAttendance(payload) {
         rows.forEach(function (row, index) {
           const date = normalizeAttendanceDate_(row[0]);
           const studentId = normalizeAttendanceStudentId_(row[2], students);
-          const key = JSON.stringify([date, String(row[1] || ''), studentId]);
+          const key = JSON.stringify([date, studentId]);
           rowByKey[key] = index; // 0-based index in rows
         });
       }
@@ -1925,7 +1925,7 @@ function apiSaveDailyAttendance(payload) {
       let modifiedExisting = false;
       const appendRows = [];
       entries.forEach(function (entry) {
-        const key = JSON.stringify([payload.date, payload.batchId, entry.studentId]);
+        const key = JSON.stringify([payload.date, entry.studentId]);
         const row = [payload.date, payload.batchId, entry.studentId, entry.status, markedBy, updatedAtDate];
         if (rowByKey[key] !== undefined) {
           rows[rowByKey[key]] = row;
