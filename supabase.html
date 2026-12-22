@@ -578,12 +578,22 @@
         }
         crossDeviceLastRemoteUpdatedAt = syncTimestamp;
         await deleteRemovedRowsFromSupabase(prevSnapshot);
+        function dedupeRowsByKey(rows, key) {
+            if (!Array.isArray(rows) || !rows.length) return [];
+            const map = new Map();
+            rows.forEach(function (row) {
+                if (!row || row[key] == null || String(row[key]).trim() === '') return;
+                map.set(String(row[key]), row);
+            });
+            return Array.from(map.values());
+        }
         async function upsertRows(tableName, conflictColumn, rows) {
-            if (!rows.length) return;
+            const uniqueRows = dedupeRowsByKey(rows, conflictColumn);
+            if (!uniqueRows.length) return;
             const response = await supabaseFetch(tableName + '?on_conflict=' + conflictColumn, {
                 method: 'POST',
                 headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-                body: JSON.stringify(rows)
+                body: JSON.stringify(uniqueRows)
             });
             if (!response.ok) {
                 throw new Error(tableName + ' sync failed (HTTP ' + response.status + '): ' +
@@ -658,14 +668,14 @@
             const bRes = await supabaseFetch('batches?on_conflict=id', {
                 method: 'POST',
                 headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-                body: JSON.stringify(standardBatchesPayload)
+                body: JSON.stringify(dedupeRowsByKey(standardBatchesPayload, 'id'))
             });
             if (!bRes.ok) {
                 const primaryError = await bRes.text().catch(function () { return ''; });
                 const fallbackResponse = await supabaseFetch('batches_roster?on_conflict=batch_id', {
                     method: 'POST',
                     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-                    body: JSON.stringify(batchesPayload)
+                    body: JSON.stringify(dedupeRowsByKey(batchesPayload, 'batch_id'))
                 });
                 if (!fallbackResponse.ok) {
                     throw new Error('batches HTTP ' + bRes.status + ' ' + primaryError +
@@ -681,14 +691,14 @@
             const sRes = await supabaseFetch('students?on_conflict=id', {
                 method: 'POST',
                 headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-                body: JSON.stringify(standardStudentsPayload)
+                body: JSON.stringify(dedupeRowsByKey(standardStudentsPayload, 'id'))
             });
             if (!sRes.ok) {
                 const primaryError = await sRes.text().catch(function () { return ''; });
                 const fallbackResponse = await supabaseFetch('students_master?on_conflict=roll_no', {
                     method: 'POST',
                     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-                    body: JSON.stringify(studentsPayload)
+                    body: JSON.stringify(dedupeRowsByKey(studentsPayload, 'roll_no'))
                 });
                 if (!fallbackResponse.ok) {
                     throw new Error('students HTTP ' + sRes.status + ' ' + primaryError +
