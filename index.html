@@ -227,7 +227,13 @@
     html[data-color-theme] #main-content[data-page-module="settings"] .peer:not(#toggle-clear-all-supabase):checked + span,
     html[data-color-theme] #main-content[data-page-module="settings"] input[type="checkbox"][id^="set-roleAccess-"]:checked + span,
     html[data-color-theme] #main-content[data-page-module="settings"] input[type="checkbox"][id^="set-"]:checked + span,
-    html[data-color-theme] #main-content[data-page-module="settings"] input[type="checkbox"].peer:not(#toggle-clear-all-supabase):checked ~ span {
+    html[data-color-theme] #main-content[data-page-module="settings"] input[type="checkbox"].peer:not(#toggle-clear-all-supabase):checked ~ span,
+    html[data-color-theme] #modal-content input[type="checkbox"][id^="set-"]:checked + span,
+    html[data-color-theme] #modal-content input[type="checkbox"][id^="set-"]:checked ~ span,
+    html[data-color-theme] input[type="checkbox"][id^="set-roleAccess-"]:checked + span,
+    html[data-color-theme] input[type="checkbox"][id^="set-roleAccess-"]:checked ~ span,
+    html[data-color-theme] input[type="checkbox"][id^="set-"]:checked + span,
+    html[data-color-theme] input[type="checkbox"][id^="set-"]:checked ~ span {
         background-color: var(--color-theme-primary) !important;
     }
     .color-theme-option[aria-pressed="true"] {
