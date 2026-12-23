@@ -4,7 +4,7 @@
 **Last Updated:** December 2026  
 **Repository:** `https://github.com/Anil1310/DCV2.6` (`main`)  
 **Live Web App (GitHub Pages):** `https://anil1310.github.io/DCV2.6/`  
-**Live Apps Script / Android APK Endpoint:** `AKfycbzlbJUklVvhuJzIDoWv3a3CXY4trX435BiGD1JGIOeuYJC7PiR5lqI15Ymz0kFEpf0P` (`/exec`, `@298`)  
+**Live Apps Script / Android APK Endpoint:** `AKfycbzlbJUklVvhuJzIDoWv3a3CXY4trX435BiGD1JGIOeuYJC7PiR5lqI15Ymz0kFEpf0P` (`/exec`, `@307`)  
 **Supabase Project:** `Divine-Classes` (`srjqsofkjizwskqnzyfn`, `ap-south-1`, Postgres 17)
 
 ---
@@ -25,8 +25,8 @@
 
 | Role | Scope & Permissions |
 |---|---|
-| **Developer** | Full system access, **Settings** console (strictly hidden from all other roles), **Database: Supabase** & **Manage Institute & Database** profile controls, theme/role visibility toggles, Google Sheets backup toggle, demo data lifecycle controls, and all Admin modules. |
-| **Admin** | Institute governance: Dashboard (4 KPI cards), **Students**, **Batches**, **Faculty**, **Attendance**, **Offline Marks**, **Reports**, **Study Materials**, **Study Links**, **Results & Gallery**, **Fees & Reminders**, **Access Control**, **Feedback**, **AI Assistant**, **Guide**, and **Theme**. *(No access to Settings or Developer database controls.)* |
+| **Developer** | Display name: **Anil Kumar Chahar** (`Lead Dev`). Full system access, direct **Settings** sidebar link (hidden from all other roles), **Database: Supabase** & **Manage Institute & Database** profile controls, green Dashboard **Database** sync button, theme/role/photo-upload visibility toggles, Google Sheets backup toggle, demo data lifecycle controls, and all Admin modules. |
+| **Admin** | Institute governance: Dashboard (4 KPI cards + green **Database** sync button), **Students**, **Batches**, **Faculty**, **Attendance**, **Offline Marks**, **Reports**, **Study Materials**, **Study Links**, **Results & Gallery**, **Fees & Reminders**, **Access Control**, **Feedback**, **AI Assistant**, **Guide**, **Theme**, and **Database: Supabase** status in profile modal. *(No access to Settings or Developer-only **Manage Institute & Database**.)* |
 | **Teacher** | Assigned batches & student rosters, daily/monthly **Attendance** marking, **Offline Marks** grading & PTM report cards, **Reports** (Excel/CSV exports), **Study Materials** uploads, **Study Links**, **Faculty** directory (view all active teacher profiles + edit own profile/ID card), **Results & Gallery**, **Feedback**, **AI Assistant**, **Guide**, and **Theme**. |
 | **Student** | Personal dashboard, batch schedule, **Attendance** history (with percentage), **Study Materials** downloads, **Offline Marks** & PTM report cards, **Faculty** directory (view all active teacher profiles), **Study Links**, **Results & Gallery**, fee status, **Feedback**, **AI Assistant**, **Digital Student ID Card**, **Guide**, and **Theme**. |
 
@@ -39,8 +39,9 @@
   1. **Cloud Sync Button** (`24×24px` circular icon when idle; rotates while syncing; expands briefly on click to show last sync timestamp pill at `22px` height / `Calibri 8pt`).
   2. **Light / Dark Theme Toggle** (Sun/Moon icon).
   3. **Notifications Bell** with unread count badge and dropdown center.
-  4. **User Profile Icon** (opens role-specific profile modal with **Edit** action and modern soft-outlined red **Sign Out** button).
-- **Organized Sidebar** grouped into `Overview`, `Institute`, `Academics`, `Finance & Access`, `Engagement`, and `System`.
+  4. **User Profile Icon / Photo** (displays the logged-in user’s uploaded photo with automatic fallback to role icon; opens role-specific profile modal with centered full-width modern soft-outlined red **Sign Out** button across **all 4 roles**, plus **Log Out** in mobile sidebar whenever signed in).
+- **Organized Sidebar** grouped into `Overview`, `Institute`, `Academics`, `Finance & Access`, and `Engagement` — with flat direct links at the bottom for **Settings** *(Developer only — no collapsible `System` group)*, **Guide**, and **Theme**.
+- **Profile Photo Upload & Display:** All 4 roles display their photo in the header and profile modal. **Developer** and **Admin** have compact icon-only camera (**Upload/Change**) & trash (**Remove**) buttons (auto-resized to `256×256` JPEG, synced via `state.settings` / `localStorage` / Supabase). **Teacher** and **Student** self-profile modals show their photos and centered **Sign Out** button (no redundant **Close** button).
 - **Close (`X`) Icons:** `#111827` in light mode and crisp `#ffffff` in dark mode across all modals.
 - **Toast Notifications:** Single compact toast (`1.5s`) reserved for major actions, warnings, and errors.
 
@@ -98,7 +99,7 @@ Every table uses natural ascending ID order with standardized prefixes:
 - **Auto-save:** Toggle changes save immediately.
 - **Google Sheets Cloud Backup Toggle:** Runs silent background **incremental row-level diff sync** (updates only changed rows/tables without clearing unchanged rows) when toggled ON.
 - **Portal Access by Role Matrix:** Toggle per-page access for Admin, Teacher, and Student.
-- **Guide & Theme Menu Visibility Controls:** Per-role visibility switches.
+- **Guide, Theme Menu & Profile Photo Upload Visibility Controls:** Per-role toggle switches (`Admin`, `Teacher`, `Student`; Developer always keeps access), persisted to Supabase `settings_config` (`Guide Button Roles`, `Theme Menu Button Roles`, `Profile Photo Roles` — 29 settings rows total).
 - **Demo Data Controls:** Seed 5 standardized records per table while preserving `settings_config` / `Settings_Config` and `external_links`.
 
 ---
