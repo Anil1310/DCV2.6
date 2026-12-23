@@ -474,14 +474,22 @@
         border-color: #334155 !important;
         color: #f8fafc !important;
     }
+    #modal-backdrop:not(.hidden) {
+        position: fixed !important;
+        inset: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 1rem !important;
+    }
     #modal-content.profile-dialog-shell {
-        width: 100%;
-        max-width: min(22rem, calc(100vw - 1.5rem)) !important;
+        width: 100% !important;
+        max-width: min(21rem, calc(100vw - 2rem)) !important;
         max-height: calc(100dvh - 2rem) !important;
-        padding: 0.875rem 1rem !important;
-        border-radius: 1.25rem;
-        margin: auto !important;
-        box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+        padding: 0.75rem 0.875rem !important;
+        border-radius: 1.125rem !important;
+        margin: 0 auto !important;
+        box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
     }
     #modal-content.compact-confirm-dialog {
         width: 100%;
@@ -5642,7 +5650,7 @@ window.DIVINE_PAGE_BACKENDS = {
                     <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
                 </div>
 
-                <div class="py-4 space-y-4">
+                <div class="py-2.5 space-y-2.5">
                     ${(() => {
                         const modalPhoto = getCurrentUserProfilePhoto(user);
                         const canUploadHere = (user.role === 'developer' || (user.role === 'admin' && canRoleUploadProfilePhoto('admin')));
