@@ -146,6 +146,21 @@
         border-color: #047857;
         color: #6ee7b7;
     }
+    /* Match header buttons 1 (Cloud Sync), 2 (Theme), and 3 (Notifications) to exact 24px circle on all screens */
+    #header-action-controls > #btn-sync.sync-status-button:not(.is-expanded),
+    #header-action-controls > #btn-theme-toggle,
+    #header-action-controls #btn-notifications {
+        width: 24px !important;
+        height: 24px !important;
+        min-width: 24px !important;
+        min-height: 24px !important;
+        padding: 0 !important;
+        border-radius: 9999px !important;
+    }
+    #header-action-controls > #btn-theme-toggle i,
+    #header-action-controls #btn-notifications i {
+        font-size: 0.6875rem !important;
+    }
     #btn-sync.is-error {
         background: #fff1f2;
         border-color: #fda4af;
