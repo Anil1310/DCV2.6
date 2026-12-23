@@ -879,8 +879,7 @@
         { id: 'institute', label: 'Institute', items: ['students', 'batches', 'teachers', 'attendance'] },
         { id: 'academics', label: 'Academics', items: ['marks', 'materials', 'links', 'gallery', 'reports'] },
         { id: 'finance', label: 'Finance & Access', items: ['fees', 'access'] },
-        { id: 'support', label: 'Engagement', items: ['feedback', 'chatbot'] },
-        { id: 'system', label: 'System', items: ['settings'] }
+        { id: 'support', label: 'Engagement', items: ['feedback', 'chatbot'] }
     ];
     const primaryMenuIds = ['dashboard', 'students', 'batches', 'attendance', 'marks', 'materials', 'fees'];
 
@@ -1749,6 +1748,12 @@
         } catch (menuError) {
             console.error('Sidebar menu fallback:', menuError);
             navContainer.innerHTML = allowedItems.map(item => `<button onclick="navigateTo('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/80 hover:text-white"><i class="fa-solid ${item.icon} w-5 text-center shrink-0"></i><span class="text-left whitespace-normal leading-snug">${item.label}</span></button>`).join('');
+        }
+
+        if (state.currentRole === 'developer') {
+            const activeSettings = state.activeTab === 'settings';
+            const settingsButtonHtml = `<button type="button" onclick="navigateTo('settings')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${activeSettings ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'}" ${activeSettings ? 'aria-current="page"' : ''}><i class="fa-solid fa-gear w-5 text-center shrink-0 ${activeSettings ? 'text-white' : 'text-slate-400'}"></i><span class="text-left whitespace-normal leading-snug">Settings</span></button>`;
+            navContainer.insertAdjacentHTML('beforeend', settingsButtonHtml);
         }
 
         if (canRoleSeeGuide(state.currentRole)) {
@@ -6639,25 +6644,6 @@
 
         const verificationHash = 'DC-VRF-' + String(stu.roll || stu.id).replace(/[^a-zA-Z0-9]/g, '') + '-' + Date.now().toString(36).toUpperCase();
         const adminName = (state.settings && state.settings.adminName)
-            || ((state.currentUser && state.currentUser.role === 'admin' && state.currentUser.name) ? state.currentUser.name : '')
-            || 'Er. Rajesh Chahar';
-        const instName = (state.settings && state.settings.instituteName) || 'DIVINE CLASSES';
-
-        const message =
-            `🎓 *${instName.toUpperCase()} - Official Academic Report Card*
-📍 _235 Paschimpuri Pocket 2, Club Rd New Delhi 110063_
-📞 Helpline: 9555-6787-53
-
-👤 *Student:* ${stu.name} (Roll No: ${stu.roll || stu.id})
-👨‍👩‍👦 *Parent:* ${stu.parentName || 'Parent'}
-📚 *Batch:* ${batchName}
-📅 *Session:* 2025-2026
-
-━━━━━━━━━━━━━━━━━━━━
-📊 *OFFLINE TEST PERFORMANCE*
-━━━━━━━━━━━━━━━━━━━━
-${testLines || 'No offline tests recorded yet.'}
-
 ━━━━━━━━━━━━━━━━━━━━
 📈 *CUMULATIVE PERFORMANCE:*
 • Total Marks: *${totalScore} / ${totalMax}*
