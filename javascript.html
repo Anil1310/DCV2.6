@@ -1146,28 +1146,11 @@
         }
 
         container.innerHTML = `
-                <div class="flex items-center sm:gap-2">
-                    <!-- 4th Action Button (Mobile View): Compact Profile Icon Button matching Sync, Theme & Alert buttons -->
-                    <button type="button" onclick="handleProfileIconClick(event)" id="btn-mobile-profile" title="View Profile: ${u.name} (${roleText})" aria-label="View Profile" class="sm:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition shadow-2xs flex items-center justify-center cursor-pointer shrink-0">
-                        <i class="fa-solid ${icon} text-sm"></i>
+                <div class="flex items-center">
+                    <!-- 4th Action Button (All Views: Laptop, Mobile & APK): Compact Profile Icon Button matching Sync, Theme & Alert buttons -->
+                    <button type="button" onclick="handleProfileIconClick(event)" id="btn-mobile-profile" title="View Profile: ${u.name} (${roleText})" aria-label="View Profile" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition shadow-2xs flex items-center justify-center cursor-pointer shrink-0">
+                        <i class="fa-solid ${icon} text-xs sm:text-sm"></i>
                     </button>
-
-                    <!-- Desktop User Info Card with Profile + Logout -->
-                    <div class="hidden sm:flex items-center gap-2 pl-2 sm:pl-2.5 pr-1 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs">
-                        <div onclick="handleProfileIconClick(event)" class="flex items-center gap-1.5 sm:gap-2 text-xs cursor-pointer group" title="View profile & account details">
-                            <button type="button" onclick="handleProfileIconClick(event)" title="View profile & account details" aria-label="View profile & account details" class="w-7 h-7 rounded-lg ${badgeBg} border flex items-center justify-center font-bold text-xs cursor-pointer group-hover:ring-2 group-hover:ring-indigo-400/50 transition">
-                                <i class="fa-solid ${icon}"></i>
-                            </button>
-                            <div id="header-user-info" class="leading-tight text-left">
-                                <p class="font-bold text-slate-800 dark:text-slate-100 text-xs truncate max-w-[130px] sm:max-w-[120px] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">${u.name}</p>
-                                <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">${roleText}${u.identifier && u.role !== 'developer' ? ` • ${u.identifier}` : ''}</p>
-                            </div>
-                        </div>
-                        <button type="button" onclick="handleLogout()" title="Log out of Divine Classes" aria-label="Log out of Divine Classes" class="flex h-9 w-9 items-center justify-center rounded-lg text-rose-700 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-800/60 transition cursor-pointer shadow-2xs">
-                            <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                            <span class="sr-only">Log Out</span>
-                        </button>
-                    </div>
                 </div>
             `;
     }
