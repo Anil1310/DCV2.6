@@ -860,11 +860,11 @@
         { id: 'access', label: 'Access Control', icon: 'fa-user-gear', roles: ['admin'], req: '11' },
         { id: 'feedback', label: 'Feedback', icon: 'fa-comments', roles: ['admin', 'teacher', 'student'], req: '10' },
         { id: 'chatbot', label: 'AI Assistant', icon: 'fa-robot', roles: ['admin', 'teacher', 'student'] },
-        { id: 'settings', label: 'Settings', icon: 'fa-gear', roles: ['admin', 'developer'] }
+        { id: 'settings', label: 'Settings', icon: 'fa-gear', roles: ['developer'] }
     ];
 
     function canRoleAccessTab(role, tabId) {
-        if (role === 'developer' || (role === 'admin' && tabId === 'settings')) return true;
+        if (role === 'developer') return true;
         const item = navItems.find(entry => entry.id === tabId);
         if (!item) return false;
         const access = state.settings && state.settings.roleModuleAccess;
@@ -1218,14 +1218,14 @@
                         <div class="flex justify-between"><span class="text-slate-500 font-medium">Account ID:</span><span class="font-medium text-slate-800 dark:text-slate-200 font-mono">${escapeHtml(user.identifier)}</span></div>
                         <div class="flex justify-between"><span class="text-slate-500 font-medium">Role Permission:</span><span class="font-bold text-indigo-600 dark:text-indigo-400">Master Administrator</span></div>
                         <div class="flex justify-between"><span class="text-slate-500 font-medium">Institute:</span><span class="font-semibold text-slate-800 dark:text-slate-200">${escapeHtml((state.settings && state.settings.instituteName) || 'Divine Classes')}</span></div>
-                        <div class="flex justify-between"><span class="text-slate-500 font-medium">Database:</span><span class="font-bold text-emerald-600"><i class="fa-solid fa-cloud mr-1"></i>Supabase</span></div>
+                        ${user.role === 'developer' ? `<div class="flex justify-between"><span class="text-slate-500 font-medium">Database:</span><span class="font-bold text-emerald-600"><i class="fa-solid fa-cloud mr-1"></i>Supabase</span></div>` : ''}
                     </div>
                 `;
-            editButtonHtml = `
+            editButtonHtml = user.role === 'developer' ? `
                     <button onclick="closeModal(); navigateTo('settings');" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-sm cursor-pointer">
                         <i class="fa-solid fa-gear"></i> Manage Institute & Database
                     </button>
-                `;
+                ` : '';
         }
 
         const modalHtml = `
