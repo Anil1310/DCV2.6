@@ -2254,6 +2254,7 @@ window.DIVINE_PAGE_BACKENDS = {
                     'Chatbot Enabled': 'chatbotEnabled',
                     'Theme Toggle Roles': 'themeToggleRoles',
                     'Theme Menu Button Roles': 'themeMenuButtonRoles',
+            'Profile Photo Roles': 'profilePhotoRoles',
                     'Guide Button Roles': 'guideButtonRoles',
                     'Role Module Access': 'roleModuleAccess',
                     'Show Requirement Labels': 'showRequirementLabels',
@@ -2299,7 +2300,7 @@ window.DIVINE_PAGE_BACKENDS = {
                         settingsObj[bk] = !(str === 'off' || str === 'false' || str === '0' || str === 'no');
                     }
                 });
-                ['themeToggleRoles', 'themeMenuButtonRoles', 'guideButtonRoles', 'roleModuleAccess'].forEach(function (key) {
+                ['themeToggleRoles', 'themeMenuButtonRoles', 'guideButtonRoles', 'profilePhotoRoles', 'roleModuleAccess'].forEach(function (key) {
                     if (typeof settingsObj[key] === 'string') {
                         try {
                             settingsObj[key] = JSON.parse(settingsObj[key]);
@@ -2530,6 +2531,7 @@ window.DIVINE_PAGE_BACKENDS = {
             { setting_parameter: 'Sheets Mirror Enabled', configured_value: (s.sheetsMirrorEnabled === false || s.sheetsMirrorEnabled === 'Off' || s.sheetsMirrorEnabled === 'off' || s.sheetsMirrorEnabled === 'false') ? 'Off' : 'On', description: 'Google Sheets mirror backup toggle' },
             { setting_parameter: 'Theme Toggle Roles', configured_value: JSON.stringify(s.themeToggleRoles || { teacher: true, student: true, admin: true }), description: 'Roles allowed to use the theme button' },
             { setting_parameter: 'Theme Menu Button Roles', configured_value: JSON.stringify(s.themeMenuButtonRoles || { admin: true, teacher: true, student: true }), description: 'Roles allowed to use the theme menu' },
+            { setting_parameter: 'Profile Photo Roles', configured_value: JSON.stringify(s.profilePhotoRoles || { admin: true, teacher: true, student: true }), description: 'Roles allowed to upload/change/remove their profile photo' },
             { setting_parameter: 'Guide Button Roles', configured_value: JSON.stringify(s.guideButtonRoles || { teacher: true, student: true, admin: true }), description: 'Roles allowed to see the sidebar Guide button' },
             { setting_parameter: 'Role Module Access', configured_value: JSON.stringify(s.roleModuleAccess || {}), description: 'Per-role page visibility map' },
             { setting_parameter: 'Supabase Enabled', configured_value: (s.supabaseEnabled === false || s.supabaseEnabled === 'Off' || s.supabaseEnabled === 'off' || s.supabaseEnabled === 'false') ? 'Off' : 'On', description: 'Supabase primary database toggle' },
@@ -2608,6 +2610,7 @@ window.DIVINE_PAGE_BACKENDS = {
                 'Chatbot Enabled': 'chatbotEnabled',
                 'Theme Toggle Roles': 'themeToggleRoles',
                 'Theme Menu Button Roles': 'themeMenuButtonRoles',
+            'Profile Photo Roles': 'profilePhotoRoles',
                 'Guide Button Roles': 'guideButtonRoles',
                 'Role Module Access': 'roleModuleAccess',
                 'Show Requirement Labels': 'showRequirementLabels',
@@ -2629,7 +2632,7 @@ window.DIVINE_PAGE_BACKENDS = {
                 if (boolKeys.indexOf(k) !== -1) {
                     const str = String(val).trim().toLowerCase();
                     val = !(str === 'off' || str === 'false' || str === '0' || str === 'no');
-                } else if (['themeToggleRoles', 'themeMenuButtonRoles', 'guideButtonRoles', 'roleModuleAccess'].indexOf(k) !== -1) {
+                } else if (['themeToggleRoles', 'themeMenuButtonRoles', 'guideButtonRoles', 'profilePhotoRoles', 'roleModuleAccess'].indexOf(k) !== -1) {
                     try {
                         val = JSON.parse(val);
                     } catch (e) {
@@ -4692,6 +4695,7 @@ window.DIVINE_PAGE_BACKENDS = {
             studentSeedDataDisabled: false,
             guideButtonRoles: { admin: true, teacher: true, student: true },
             themeMenuButtonRoles: { admin: true, teacher: true, student: true },
+            profilePhotoRoles: { admin: true, teacher: true, student: true },
             supabaseEnabled: true,
             supabaseUrl: 'https://srjqsofkjizwskqnzyfn.supabase.co',
             supabaseKey: 'sb_publishable_vxonFVKPpyJjY5O-Y9mS6g_bhSYCcsS'
@@ -5474,9 +5478,22 @@ window.DIVINE_PAGE_BACKENDS = {
         return '';
     }
 
+    function canRoleUploadProfilePhoto(role) {
+        if (!role || role === 'developer') return true;
+        const map = state.settings && state.settings.profilePhotoRoles;
+        if (!map || typeof map !== 'object') return true;
+        const v = map[role];
+        if (v === false || v === 'Off' || v === 'off' || v === 'false' || v === 0 || v === '0') return false;
+        return true;
+    }
+
     function handleAdminDevPhotoUpload(input, role) {
         const file = input && input.files && input.files[0];
         if (!file || (role !== 'admin' && role !== 'developer')) return;
+        if (!canRoleUploadProfilePhoto(role)) {
+            showToast('Profile photo upload is disabled for this role.', 'error');
+            return;
+        }
         if (!/^image\//.test(file.type || '')) {
             showToast('Please select a valid image file.', 'error');
             return;
@@ -5515,6 +5532,10 @@ window.DIVINE_PAGE_BACKENDS = {
 
     function removeAdminDevPhoto(role) {
         if (role !== 'admin' && role !== 'developer') return;
+        if (!canRoleUploadProfilePhoto(role)) {
+            showToast('Profile photo changes are disabled for this role.', 'error');
+            return;
+        }
         if (!state.settings) state.settings = {};
         const key = role === 'developer' ? 'developerPhoto' : 'adminPhoto';
         delete state.settings[key];
@@ -5617,7 +5638,7 @@ window.DIVINE_PAGE_BACKENDS = {
                 <div class="py-4 space-y-4">
                     ${(() => {
                         const modalPhoto = getCurrentUserProfilePhoto(user);
-                        const canUploadHere = (user.role === 'admin' || user.role === 'developer');
+                        const canUploadHere = (user.role === 'developer' || (user.role === 'admin' && canRoleUploadProfilePhoto('admin')));
                         return `
                     <div class="flex items-center gap-3.5 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700">
                         <div class="w-14 h-14 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm overflow-hidden shrink-0">
@@ -9077,7 +9098,7 @@ window.DIVINE_PAGE_BACKENDS = {
                     <p class="text-sm font-bold text-indigo-700 mt-1">Roll No: ${escapeHtml(stu.roll)}</p>
 
                     <!-- Direct Photo Upload / Change / Remove Controls (Admin & Teachers Only) -->
-                    ${(state.currentRole === 'admin' || state.currentRole === 'developer') ? `
+                    ${(state.currentRole === 'developer' || (state.currentRole === 'admin' && canRoleUploadProfilePhoto('admin'))) ? `
                     <div class="mt-3 flex items-center justify-center gap-2 no-print">
                         <button type="button" onclick="openStudentCamera('${stu.id}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs flex items-center gap-1.5 transition">
                             <i class="fa-solid fa-camera"></i><span>Take Live Photo</span>
@@ -12972,7 +12993,8 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
             ['Demo Data & Database Setup', 'fa-database', 'Create or clear demo and database data', '#4ade80'],
             ['Portal Appearance & Theme', 'fa-palette', 'Switch between light and dark themes', '#f97316'],
             ['User Guide Button', 'fa-book-open', 'Show the Guide button in user sidebars', '#0ea5e9'],
-            ['User Theme Menu', 'fa-palette', 'Show the Theme menu in user sidebars', '#8b5cf6']
+            ['User Theme Menu', 'fa-palette', 'Show the Theme menu in user sidebars', '#8b5cf6'],
+            ['Profile Photo Upload', 'fa-camera', 'Allow roles to upload, change, or remove profile photos', '#0ea5e9']
         ];
         const settingsSectionId = title => String(title).toLowerCase()
             .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -13367,6 +13389,25 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                         <span class="relative inline-flex h-6 w-11 shrink-0 items-center">
                                             <input type="checkbox" id="set-themeMenuButtonRoles-${role}" ${canRoleSeeThemeMenu(role) ? 'checked' : ''} onchange="handleThemeMenuButtonRoleToggle(this)" class="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0" aria-label="Show Theme menu to ${label}">
                                             <span class="absolute inset-0 rounded-full bg-slate-300 transition-colors duration-200 peer-checked:bg-violet-500 dark:bg-slate-600 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform after:duration-200 after:content-[''] peer-checked:after:translate-x-5"></span>
+                                        </span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `)}
+
+                    ${sectionCard('Profile Photo Upload', 'fa-camera', 'bg-sky-100 text-sky-600 dark:bg-sky-950/50 dark:text-sky-300', `
+                        <div class="space-y-4">
+                            <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                                Choose which portal roles can <strong>upload, change, or remove</strong> their profile photo. Existing photos stay visible when turned OFF. The Developer always keeps access.
+                            </p>
+                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                ${[['admin', 'Admin'], ['teacher', 'Teacher'], ['student', 'Student']].map(([role, label]) => `
+                                    <label class="relative flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 cursor-pointer select-none dark:border-slate-700 dark:bg-slate-800/60">
+                                        <span class="text-xs font-bold text-slate-800 dark:text-slate-200">${label}</span>
+                                        <span class="relative inline-flex h-6 w-11 shrink-0 items-center">
+                                            <input type="checkbox" id="set-profilePhotoRoles-${role}" ${canRoleUploadProfilePhoto(role) ? 'checked' : ''} onchange="handleSettingsAutoSave(this)" class="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0" aria-label="Allow ${label} to upload profile photo">
+                                            <span class="absolute inset-0 rounded-full bg-slate-300 transition-colors duration-200 peer-checked:bg-sky-500 dark:bg-slate-600 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform after:duration-200 after:content-[''] peer-checked:after:translate-x-5"></span>
                                         </span>
                                     </label>
                                 `).join('')}
@@ -14787,6 +14828,12 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
             if (!state.settings.guideButtonRoles) state.settings.guideButtonRoles = {};
             state.settings.guideButtonRoles[match[1]] = !!input.checked;
             savedLabel = 'Guide button';
+        } else if (id.indexOf('set-profilePhotoRoles-') === 0) {
+            const match = id.match(/^set-profilePhotoRoles-(admin|teacher|student)$/);
+            if (!match) return;
+            if (!state.settings.profilePhotoRoles) state.settings.profilePhotoRoles = { admin: true, teacher: true, student: true };
+            state.settings.profilePhotoRoles[match[1]] = !!input.checked;
+            savedLabel = 'Profile photo access';
         } else if (id.indexOf('set-themeMenuButtonRoles-') === 0) {
             const match = id.match(/^set-themeMenuButtonRoles-(admin|teacher|student)$/);
             if (!match) return;
