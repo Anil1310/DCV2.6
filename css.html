@@ -755,10 +755,14 @@
             display: none !important;
         }
     }
-    /* Close (X) buttons: black icon, no background */
+    /* Close (X) buttons: black icon in light mode, white icon in dark mode, no background */
     .fa-xmark {
         color: #111827 !important;
         background: transparent !important;
+    }
+    html.dark .fa-xmark,
+    .dark .fa-xmark {
+        color: #ffffff !important;
     }
     button:has(.fa-xmark) {
         background: transparent !important;
