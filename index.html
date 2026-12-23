@@ -906,7 +906,7 @@
 
             <div id="sidebar-mobile-actions" class="hidden border-t border-slate-800 px-4 py-3">
                 <button id="sidebar-mobile-logout" onclick="handleLogout()"
-                    class="mt-2 hidden w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-rose-300 hover:bg-slate-800"
+                    class="mt-2 hidden w-full items-center justify-center gap-2.5 rounded-lg bg-red-600 hover:bg-red-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition cursor-pointer"
                     aria-label="Log out">
                     <i class="fa-solid fa-arrow-right-from-bracket w-5 text-center"></i><span>Log Out</span>
                 </button>
@@ -5550,7 +5550,7 @@ window.DIVINE_PAGE_BACKENDS = {
 
                     <div class="pt-2 flex flex-col gap-2">
                         ${editButtonHtml}
-                        <button onclick="closeModal(); handleLogout();" class="w-full py-2 px-4 bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/40 text-slate-600 hover:text-rose-600 dark:text-slate-300 font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition cursor-pointer border border-slate-200 dark:border-slate-700 hover:border-rose-200">
+                        <button onclick="closeModal(); handleLogout();" class="w-full py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition cursor-pointer border border-red-600 hover:border-red-700 shadow-sm">
                             <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
                         </button>
                     </div>
