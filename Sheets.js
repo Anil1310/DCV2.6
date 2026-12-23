@@ -1,3 +1,5 @@
+function formatSheetPhotoCell_(val) { const s = String(val || ''); return /^data:image\//i.test(s) ? '' : s; }
+
 /**
  * Hard-coded Google Sheets tab schema, sheet API sync, and formatting helpers.
  * Demo record definitions remain in Seeds.js.
@@ -172,7 +174,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs, onlyT
           s.lastReminder || 'Never',
           s.admissionDate || '',
           s.monthlyFee || 0,
-          s.photo || ''
+          formatSheetPhotoCell_(s.photo)
         ]);
       });
       stuSheet.getRange(1, 1, rows.length, headers.length).setValues(rows);
@@ -225,7 +227,7 @@ function syncReadableSheets(ss, data, throwOnError, preserveProtectedTabs, onlyT
           tr.experience || '',
           tr.specialization || '',
           tr.bio || '',
-          tr.photo || ''
+          formatSheetPhotoCell_(tr.photo)
         ]);
       });
       teachSheet.getRange(1, 1, trRows.length, trHeaders.length).setValues(trRows);
@@ -617,7 +619,7 @@ function apiSyncChangedTablesToSheets(tables) {
         rows.push([
           s.roll || s.id || '', s.name || '', s.password || 'password123', s.status || 'Active',
           s.parentName || '', s.phone || '', s.totalFee || 0, s.paidFee || 0, balance,
-          s.dueDate || 'Fully Paid', s.lastReminder || '-', s.admissionDate || '', s.monthlyFee || 0, s.photo || ''
+          s.dueDate || 'Fully Paid', s.lastReminder || '-', s.admissionDate || '', s.monthlyFee || 0, formatSheetPhotoCell_(s.photo)
         ]);
       });
       writeSheetIncrementally_(stuSheet, rows, '#0f172a');

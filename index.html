@@ -1994,7 +1994,7 @@ window.DIVINE_PAGE_BACKENDS = {
                 status: s.status || 'Active',
                 admission_date: s.admissionDate || '',
                 batch_id: s.batchId || '',
-                photo: s.photo || ''
+                photo: (s.photo && /^data:image\//i.test(String(s.photo))) ? '' : (s.photo || '')
             };
         });
 
