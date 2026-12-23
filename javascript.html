@@ -2111,7 +2111,7 @@
                                     <button onclick="navigateTo('teachers')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-2 transition">
                                         <i class="fa-solid fa-chalkboard-user"></i> Meet Our Faculty
                                     </button>
-                                    ${state.currentRole === 'developer' ? `
+                                    ${(state.currentRole === 'developer' || state.currentRole === 'admin') ? `
                                     <button onclick="syncWithDatabase()" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-2 transition">
                                         <i class="fa-solid fa-database"></i> Database
                                     </button>
