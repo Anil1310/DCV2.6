@@ -547,7 +547,9 @@ Leverage Google Gemini as your 24/7 academic teaching assistant:
 
 | Task | Navigation Path | Action |
 |---|---|---|
-| Mark Attendance | Attendance → Date & Batch | Select Present/Absent/Late → Save |
+| Mark Attendance | Attendance → Date & Batch | Select Present/Late/Absent/Leave → Save |
+| Download Reports | Reports → Select Module | Download Excel (.csv) report |
+| View All Faculty | Faculty | Tap View Profile on any teacher card |
 | Correct Attendance | Attendance → Monthly Register | Tap Edit → Change Status → Save |
 | Upload DPP Worksheet | Assignments & DPPs | Upload Assignment / DPP / Test Paper |
 | Record Test Marks | Offline Marks Tracker | Select Test → Enter Marks → Save All |
@@ -556,7 +558,7 @@ Leverage Google Gemini as your 24/7 academic teaching assistant:
 | Generate Faculty ID | Faculty Management | My Faculty Profile → Faculty ID Card |
 | Add Study Hub Link | External Study Hub | Add Study Link |
 | Ask AI Assistant | Chatbot | Type prompt or question |
-| Manual Cloud Sync | Header Cloud Icon | Tap to sync instantly |
+| Manual Cloud Sync | Header Cloud Icon | Rotates while syncing; tap to view last sync time |
 
 </textarea>
 
@@ -784,6 +786,8 @@ Stuck on a tricky concept at 11 PM? The **Divine AI Study Assistant** is here fo
 | Check Test Scores & Rank | Offline Marks Tracker → My Test Report |
 | Print PTM Report Card | Offline Marks Tracker → Print Report Card |
 | Show Student ID Card | Dashboard → Student ID Card |
+| View All Teachers | Faculty → View Profile |
+| Manual Cloud Sync | Header Cloud Icon (tap to view last sync time) |
 | Watch Revision Videos | External Study Hub → Open Material |
 | Ask an Academic Doubt | Chatbot → Type question |
 | Submit Parent Feedback | Parent & Student Feedback → Submit |
@@ -1117,7 +1121,8 @@ The portal uses a resilient multi-layer architecture across **web browsers**, **
 <textarea id="guide-content-developer" style="display:none;" hidden>
 # Divine Classes — Institute Portal User Manual
 
-**Version:** 2.5 Cloud Edition  
+**Version:** 2.6 Cloud Edition  
+**Last updated:** December 2026
 **Applies to:** Admin, Teacher, Student and Developer portals  
 **Last updated:** November 2026
 
@@ -2192,9 +2197,11 @@ After a permanent demo-data wipe, the records are removed from connected stores.
 
 | Task | Where to go |
 |---|---|
-| Create a batch | Batches & Students → Create New Batch |
-| Add a student | Batches & Students → Add Student |
-| Mark attendance | Attendance → select date/batch → Save |
+| Create a batch | Batches → Create New Batch |
+| Add / delete a student | Students → Add Student / Delete |
+| Remove student from batch | Batches → Remove (keeps student in DB as No Batch) |
+| Mark attendance | Attendance → select date/batch → Present/Late/Absent/Leave → Save |
+| Download module reports | Reports → Select Module → Download Excel (CSV) |
 | Record a fee payment | Student Fees & Reminders → student action |
 | Send fee reminders | Student Fees & Reminders → Send Bulk Reminders |
 | Reset a password | Access Control → student/teacher → key icon |
@@ -2211,7 +2218,8 @@ After a permanent demo-data wipe, the records are removed from connected stores.
 | Change accent colour | Settings → Portal Appearance & Theme |
 | Turn off demo buttons | Settings → Demo Login Button |
 | Clear demo data | Settings → Demo Data & Database Setup |
-| Sync now | Header cloud icon |
+| Toggle Google Sheets Backup | Settings → Database Connections (auto-saves) |
+| Sync now | Header cloud icon (rotates while syncing; tap for timestamp) |
 
 ---
 
