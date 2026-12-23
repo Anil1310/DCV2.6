@@ -1145,17 +1145,97 @@
             roleText = 'Teacher';
         }
 
+        const userPhoto = getCurrentUserProfilePhoto(u);
         container.innerHTML = `
                 <div class="flex items-center">
-                    <!-- 4th Action Button (All Views: Laptop, Mobile & APK): Compact Profile Icon Button matching Sync, Theme & Alert buttons -->
-                    <button type="button" onclick="handleProfileIconClick(event)" id="btn-mobile-profile" title="View Profile: ${u.name} (${roleText})" aria-label="View Profile" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition shadow-2xs flex items-center justify-center cursor-pointer shrink-0">
-                        <i class="fa-solid ${icon} text-xs sm:text-sm"></i>
+                    <!-- 4th Action Button (All Views: Laptop, Mobile & APK): Compact Profile Icon / Photo Button matching Sync, Theme & Alert buttons -->
+                    <button type="button" onclick="handleProfileIconClick(event)" id="btn-mobile-profile" title="View Profile: ${u.name} (${roleText})" aria-label="View Profile" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition shadow-2xs flex items-center justify-center cursor-pointer shrink-0 overflow-hidden p-0">
+                        ${userPhoto
+                            ? `<img src="${escapeAttr(userPhoto)}" alt="${escapeAttr(u.name || roleText)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';"><i class="fa-solid ${icon} text-xs sm:text-sm" style="display:none;"></i>`
+                            : `<i class="fa-solid ${icon} text-xs sm:text-sm"></i>`}
                     </button>
                 </div>
             `;
     }
 
     let mobileProfileTimer = null;
+    function getCurrentUserProfilePhoto(u) {
+        const user = u || (state && state.currentUser);
+        if (!user) return '';
+        try {
+            if (user.role === 'developer') {
+                return (state.settings && state.settings.developerPhoto) || localStorage.getItem('DC_PHOTO_developer') || '';
+            }
+            if (user.role === 'admin') {
+                return (state.settings && state.settings.adminPhoto) || localStorage.getItem('DC_PHOTO_admin') || '';
+            }
+            if (user.role === 'teacher' && typeof getCurrentTeacher === 'function') {
+                const t = getCurrentTeacher();
+                return (t && (t.photo || t.photoUrl)) || '';
+            }
+            if (user.role === 'student' && typeof getCurrentStudentAndBatch === 'function') {
+                const res = getCurrentStudentAndBatch();
+                const s = res && res.student;
+                return (s && (s.photo || s.photoUrl)) || '';
+            }
+        } catch (e) { }
+        return '';
+    }
+
+    function handleAdminDevPhotoUpload(input, role) {
+        const file = input && input.files && input.files[0];
+        if (!file || (role !== 'admin' && role !== 'developer')) return;
+        if (!/^image\//.test(file.type || '')) {
+            showToast('Please select a valid image file.', 'error');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () {
+                const size = 256;
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                const minSide = Math.min(img.width, img.height);
+                const sx = (img.width - minSide) / 2;
+                const sy = (img.height - minSide) / 2;
+                ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                if (!state.settings) state.settings = {};
+                const key = role === 'developer' ? 'developerPhoto' : 'adminPhoto';
+                state.settings[key] = dataUrl;
+                try { localStorage.setItem('DC_PHOTO_' + role, dataUrl); } catch (e) { }
+                saveStateLocally(true);
+                if (typeof supabaseSyncSettings === 'function' && state.settings.supabaseEnabled) {
+                    try { supabaseSyncSettings(state.settings); } catch (e) { }
+                }
+                if (typeof renderAuthHeader === 'function') renderAuthHeader();
+                showToast('Profile photo updated.', 'success');
+                showCurrentUserDetails();
+            };
+            img.onerror = function () { showToast('Could not read that image.', 'error'); };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function removeAdminDevPhoto(role) {
+        if (role !== 'admin' && role !== 'developer') return;
+        if (!state.settings) state.settings = {};
+        const key = role === 'developer' ? 'developerPhoto' : 'adminPhoto';
+        delete state.settings[key];
+        try { localStorage.removeItem('DC_PHOTO_' + role); } catch (e) { }
+        saveStateLocally(true);
+        if (typeof supabaseSyncSettings === 'function' && state.settings.supabaseEnabled) {
+            try { supabaseSyncSettings(state.settings); } catch (e) { }
+        }
+        if (typeof renderAuthHeader === 'function') renderAuthHeader();
+        showToast('Profile photo removed.', 'info');
+        showCurrentUserDetails();
+    }
+
     function handleProfileIconClick(event) {
         if (event) event.stopPropagation();
         if (state.currentRole === 'teacher') {
@@ -1243,16 +1323,32 @@
                 </div>
 
                 <div class="py-4 space-y-4">
+                    ${(() => {
+                        const modalPhoto = getCurrentUserProfilePhoto(user);
+                        const canUploadHere = (user.role === 'admin' || user.role === 'developer');
+                        return `
                     <div class="flex items-center gap-3.5 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700">
-                        <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-                            ${escapeHtml((user.name || roleName).slice(0, 2).toUpperCase())}
+                        <div class="w-14 h-14 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm overflow-hidden shrink-0">
+                            ${modalPhoto
+                                ? `<img src="${escapeAttr(modalPhoto)}" alt="${escapeAttr(user.name || roleName)}" class="w-full h-full object-cover">`
+                                : escapeHtml((user.name || roleName).slice(0, 2).toUpperCase())}
                         </div>
                         <div class="min-w-0 flex-1">
                             <h4 class="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">${escapeHtml(user.name || roleName)}</h4>
                             <p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold mt-0.5">${escapeHtml(roleName)}</p>
                             <p class="text-[11px] text-slate-400 font-mono truncate mt-0.5">${escapeHtml(user.identifier)}</p>
+                            ${canUploadHere ? `
+                            <div class="mt-2 flex items-center gap-2 flex-wrap">
+                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-200/80 hover:bg-slate-300/80 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-[10px] font-semibold cursor-pointer transition">
+                                    <i class="fa-solid fa-camera"></i> ${modalPhoto ? 'Change Photo' : 'Upload Photo'}
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleAdminDevPhotoUpload(this, '${user.role}')">
+                                </label>
+                                ${modalPhoto ? `<button type="button" onclick="removeAdminDevPhoto('${user.role}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-950/70 text-red-600 dark:text-red-400 text-[10px] font-semibold cursor-pointer transition border border-red-200/80 dark:border-red-900/50"><i class="fa-solid fa-trash-can"></i> Remove</button>` : ''}
+                            </div>
+                            ` : ''}
                         </div>
-                    </div>
+                    </div>`;
+                    })()}
 
                     ${extraDetailsHtml}
 
