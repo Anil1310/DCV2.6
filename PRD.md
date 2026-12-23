@@ -4,7 +4,7 @@
 **Last Updated:** December 2026  
 **Repository:** `https://github.com/Anil1310/DCV2.6` (`main`)  
 **Live Web App (GitHub Pages):** `https://anil1310.github.io/DCV2.6/`  
-**Live Apps Script / Android APK Endpoint:** `AKfycbzlbJUklVvhuJzIDoWv3a3CXY4trX435BiGD1JGIOeuYJC7PiR5lqI15Ymz0kFEpf0P` (`/exec`, `@307`)  
+**Live Apps Script / Android APK Endpoint:** `AKfycbzlbJUklVvhuJzIDoWv3a3CXY4trX435BiGD1JGIOeuYJC7PiR5lqI15Ymz0kFEpf0P` (`/exec`, **`@322`**)  
 **Supabase Project:** `Divine-Classes` (`srjqsofkjizwskqnzyfn`, `ap-south-1`, Postgres 17)
 
 ---
@@ -35,13 +35,17 @@
 ## 3. Core Functional Modules
 
 ### 3.1 Unified Shell, Navigation & Header
-- **Compact 4-Icon Header** (identical across laptop web, mobile web, GitHub Pages, Apps Script, and Android `.apk`):
+- **App Shell:** Pinned `fixed inset-0 flex overflow-hidden` so the dark sidebar and header sit flush to the top edge with zero white gap across GitHub Pages, laptop browsers, Apps Script, and Android `.apk`.
+- **Circular Header Action Bar** (all buttons styled as crisp circles, right-aligned with explicit desktop & mobile CSS):
   1. **Cloud Sync Button** (`24×24px` circular icon when idle; rotates while syncing; expands briefly on click to show last sync timestamp pill at `22px` height / `Calibri 8pt`).
-  2. **Light / Dark Theme Toggle** (Sun/Moon icon).
-  3. **Notifications Bell** with unread count badge and dropdown center.
-  4. **User Profile Icon / Photo** (displays the logged-in user’s uploaded photo with automatic fallback to role icon; opens role-specific profile modal with centered full-width modern soft-outlined red **Sign Out** button across **all 4 roles**, plus **Log Out** in mobile sidebar whenever signed in).
+  2. **Light / Dark Theme Toggle** (`24×24px` circle, Sun/Moon icon).
+  3. **Notifications Bell** (`24×24px` circle with unread count badge and dropdown center).
+  4. **User Profile Photo / Icon** (circular `rounded-full` avatar displaying the logged-in user’s uploaded photo with automatic fallback to role icon; on Android `.apk`, tapping opens the compact vertically-centered `.profile-dialog-shell` modal with **Sign Out** inside).
+  5. **Direct Sign Out Icon (Desktop / Web Browser Only):** Compact circular soft-red **Sign Out** icon button right beside the profile photo — logs out immediately with no popup modal.
+- **Mobile `.apk` Header:** Exact 4-icon bar (`24px` buttons 1–3, circular 4th profile photo icon) with clean right alignment (`margin-right: -0.25rem;`) so the 4th photo icon displays fully with no clipping.
 - **Organized Sidebar** grouped into `Overview`, `Institute`, `Academics`, `Finance & Access`, and `Engagement` — with flat direct links at the bottom for **Settings** *(Developer only — no collapsible `System` group)*, **Guide**, and **Theme**.
-- **Profile Photo Upload & Display:** All 4 roles display their photo in the header and profile modal. **Developer** and **Admin** have compact icon-only camera (**Upload/Change**) & trash (**Remove**) buttons (auto-resized to `256×256` JPEG, synced via `state.settings` / `localStorage` / Supabase). **Teacher** and **Student** self-profile modals show their photos and centered **Sign Out** button (no redundant **Close** button).
+- **Profile Photo Upload & Google Drive Storage:** All profile & faculty/initials avatars across the entire app are **circular (`rounded-full`)**. **Developer** and **Admin** have compact icon-only camera (**Upload/Change**) & trash (**Remove**) buttons (auto-resized to `256×256` JPEG). **Admin & Developer** photos upload directly into Google Drive (`Divine Classes Portal Uploads / Photos / Admin_Developer_Profiles`) via `apiSaveAdminDevPhoto()` with automatic cleanup when removed, synced via `state.settings` / `localStorage` / Supabase. **Teacher** and **Student** self-profile modals show their photos and centered **Sign Out** button (no redundant **Close** button).
+- **Centered Compact Profile Modals:** `#modal-backdrop` is locked to exact viewport height (`100vh`/`100dvh`) with flex vertical/horizontal centering; `#modal-content.profile-dialog-shell` (`max-width: 21rem`, compact padding) keeps all 3 profile modals centered from top and bottom on `.apk`.
 - **Close (`X`) Icons:** `#111827` in light mode and crisp `#ffffff` in dark mode across all modals.
 - **Toast Notifications:** Single compact toast (`1.5s`) reserved for major actions, warnings, and errors.
 
