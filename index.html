@@ -476,10 +476,11 @@
     }
     #modal-content.profile-dialog-shell {
         width: 100%;
-        max-width: 23rem;
-        padding: 1rem;
+        max-width: min(22rem, calc(100vw - 1.5rem)) !important;
+        max-height: calc(100dvh - 2rem) !important;
+        padding: 0.875rem 1rem !important;
         border-radius: 1.25rem;
-        margin: auto;
+        margin: auto !important;
         box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
     }
     #modal-content.compact-confirm-dialog {
@@ -5680,6 +5681,8 @@ window.DIVINE_PAGE_BACKENDS = {
                 </div>
             `;
         openModal(modalHtml);
+        const _pmc = document.getElementById('modal-content');
+        if (_pmc) _pmc.classList.add('profile-dialog-shell');
     }
 
     function switchRole(newRole) {
@@ -9588,6 +9591,8 @@ window.DIVINE_PAGE_BACKENDS = {
                 </div>
             `;
         openModal(modalHtml);
+        const _pmc = document.getElementById('modal-content');
+        if (_pmc) _pmc.classList.add('profile-dialog-shell');
     }
 
     function openStudentFacultyFeedbackModal(preselectedTeacherId) {
@@ -9849,6 +9854,8 @@ window.DIVINE_PAGE_BACKENDS = {
                 </div>
             `;
         openModal(modalHtml);
+        const _pmc = document.getElementById('modal-content');
+        if (_pmc) _pmc.classList.add('profile-dialog-shell');
     }
 
     /********************************************************************
