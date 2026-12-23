@@ -189,7 +189,10 @@
         --color-theme-text: #1e40af;
     }
     /* Apply selected theme color ONLY to the background of ON toggle switches on the Settings page */
-    html[data-color-theme] #main-content[data-page-module="settings"] .peer:not(#toggle-clear-all-supabase):checked + span {
+    html[data-color-theme] #main-content[data-page-module="settings"] .peer:not(#toggle-clear-all-supabase):checked + span,
+    html[data-color-theme] #main-content[data-page-module="settings"] input[type="checkbox"][id^="set-roleAccess-"]:checked + span,
+    html[data-color-theme] #main-content[data-page-module="settings"] input[type="checkbox"][id^="set-"]:checked + span,
+    html[data-color-theme] #main-content[data-page-module="settings"] input[type="checkbox"].peer:not(#toggle-clear-all-supabase):checked ~ span {
         background-color: var(--color-theme-primary) !important;
     }
     .color-theme-option[aria-pressed="true"] {
