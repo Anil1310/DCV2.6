@@ -13306,7 +13306,6 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                 <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Choose a color for primary buttons, destructive action buttons, and enabled switches. Off switches stay neutral. Saved on this browser.</p>
                                 <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                                     ${[
-                        ['indigo', 'Indigo', '#4f46e5', 'fa-paintbrush'],
                         ['sky', 'Sky', '#0ea5e9', 'fa-cloud'],
                         ['mint', 'Mint', '#10b981', 'fa-leaf'],
                         ['lavender', 'Lavender', '#8b5cf6', 'fa-sparkles'],
@@ -14685,11 +14684,10 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
 
         const theme = hasSavedChoice ? saved : (isMobile ? 'light' : 'dark');
         applyTheme(theme);
-        applyColorTheme(localStorage.getItem('DIVINE_COLOR_THEME') || 'indigo');
+        applyColorTheme(localStorage.getItem('DIVINE_COLOR_THEME') || 'sky');
     }
 
     const colorThemePalettes = {
-        indigo: { primary: '#4f46e5', hover: '#4338ca', soft: '#eef2ff', border: '#c7d2fe', text: '#4338ca' },
         sky: { primary: '#0ea5e9', hover: '#0284c7', soft: '#e0f2fe', border: '#bae6fd', text: '#0369a1' },
         mint: { primary: '#10b981', hover: '#059669', soft: '#d1fae5', border: '#a7f3d0', text: '#047857' },
         lavender: { primary: '#8b5cf6', hover: '#7c3aed', soft: '#ede9fe', border: '#ddd6fe', text: '#6d28d9' },
@@ -14697,12 +14695,12 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
     };
 
     function getColorTheme() {
-        const theme = localStorage.getItem('DIVINE_COLOR_THEME') || 'indigo';
-        return Object.prototype.hasOwnProperty.call(colorThemePalettes, theme) ? theme : 'indigo';
+        const theme = localStorage.getItem('DIVINE_COLOR_THEME') || 'sky';
+        return Object.prototype.hasOwnProperty.call(colorThemePalettes, theme) ? theme : 'sky';
     }
 
     function applyColorTheme(theme) {
-        const selectedTheme = Object.prototype.hasOwnProperty.call(colorThemePalettes, theme) ? theme : 'indigo';
+        const selectedTheme = Object.prototype.hasOwnProperty.call(colorThemePalettes, theme) ? theme : 'sky';
         document.documentElement.dataset.colorTheme = selectedTheme;
         document.querySelectorAll('[data-color-theme-option]').forEach(button => {
             button.setAttribute('aria-pressed', String(button.dataset.colorThemeOption === selectedTheme));
@@ -15023,9 +15021,8 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                     </div>
                     <div>
                         <p class="text-xs font-bold text-slate-800 dark:text-slate-200 mb-2">Accent color</p>
-                        <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
                             ${[
-                ['indigo', 'Indigo', '#4f46e5', 'fa-paintbrush'],
                 ['sky', 'Sky', '#0ea5e9', 'fa-cloud'],
                 ['mint', 'Mint', '#10b981', 'fa-leaf'],
                 ['lavender', 'Lavender', '#8b5cf6', 'fa-sparkles'],
