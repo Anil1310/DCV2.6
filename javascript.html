@@ -6644,6 +6644,25 @@
 
         const verificationHash = 'DC-VRF-' + String(stu.roll || stu.id).replace(/[^a-zA-Z0-9]/g, '') + '-' + Date.now().toString(36).toUpperCase();
         const adminName = (state.settings && state.settings.adminName)
+            || ((state.currentUser && state.currentUser.role === 'admin' && state.currentUser.name) ? state.currentUser.name : '')
+            || 'Er. Rajesh Chahar';
+        const instName = (state.settings && state.settings.instituteName) || 'DIVINE CLASSES';
+
+        const message =
+            `🎓 *${instName.toUpperCase()} - Official Academic Report Card*
+📍 _235 Paschimpuri Pocket 2, Club Rd New Delhi 110063_
+📞 Helpline: 9555-6787-53
+
+👤 *Student:* ${stu.name} (Roll No: ${stu.roll || stu.id})
+👨‍👩‍👦 *Parent:* ${stu.parentName || 'Parent'}
+📚 *Batch:* ${batchName}
+📅 *Session:* 2025-2026
+
+━━━━━━━━━━━━━━━━━━━━
+📊 *OFFLINE TEST PERFORMANCE*
+━━━━━━━━━━━━━━━━━━━━
+${testLines || 'No offline tests recorded yet.'}
+
 ━━━━━━━━━━━━━━━━━━━━
 📈 *CUMULATIVE PERFORMANCE:*
 • Total Marks: *${totalScore} / ${totalMax}*
