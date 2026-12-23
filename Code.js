@@ -288,6 +288,28 @@ function getDriveSubFolder(subFolderName) {
 /**
  * Returns Google Drive folder URLs (used by the Developer Drive quick links)
  */
+function apiSaveAdminDevPhoto(role, photoData) {
+  try {
+    const cleanRole = String(role || '').toLowerCase();
+    if (cleanRole !== 'admin' && cleanRole !== 'developer') {
+      return { success: false, error: 'Only Admin and Developer profile photos are supported here.' };
+    }
+    const settings = dbGetTable('settings') || {};
+    const photoKey = cleanRole === 'developer' ? 'developerPhoto' : 'adminPhoto';
+    const fileIdKey = cleanRole === 'developer' ? 'developerPhotoFileId' : 'adminPhotoFileId';
+    const record = { photo: String(photoData || ''), photoFileId: String(settings[fileIdKey] || '') };
+    const saved = saveProfilePhotoToDrive_(record, 'Admin_Developer_Profiles', cleanRole + '_profile');
+    if (!saved.success) return saved;
+    settings[photoKey] = saved.photo || '';
+    settings[fileIdKey] = saved.photoFileId || '';
+    dbSetTable('settings', settings);
+    return { success: true, photo: saved.photo || '', photoFileId: saved.photoFileId || '' };
+  } catch (err) {
+    Logger.log('apiSaveAdminDevPhoto error: ' + err.toString());
+    return { success: false, error: err.toString() };
+  }
+}
+
 function apiGetDriveInfo() {
   try {
     const root = getDriveRootFolder();

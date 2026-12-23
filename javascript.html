@@ -1149,7 +1149,7 @@
         container.innerHTML = `
                 <div class="flex items-center gap-1.5 sm:gap-2">
                     <!-- 4th Action Button (All Views: Laptop, Mobile & APK): Compact Profile Icon / Photo Button matching Sync, Theme & Alert buttons -->
-                    <button type="button" onclick="handleProfileIconClick(event)" id="btn-mobile-profile" title="View Profile: ${u.name} (${roleText})" aria-label="View Profile" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition shadow-2xs flex items-center justify-center cursor-pointer shrink-0 overflow-hidden p-0">
+                    <button type="button" onclick="handleProfileIconClick(event)" id="btn-mobile-profile" title="View Profile: ${u.name} (${roleText})" aria-label="View Profile" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition shadow-2xs flex items-center justify-center cursor-pointer shrink-0 overflow-hidden p-0">
                         ${userPhoto
                             ? `<img src="${escapeAttr(userPhoto)}" alt="${escapeAttr(u.name || roleText)}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';"><i class="fa-solid ${icon} text-xs sm:text-sm" style="display:none;"></i>`
                             : `<i class="fa-solid ${icon} text-xs sm:text-sm"></i>`}
@@ -1227,7 +1227,25 @@
                 state.settings[key] = dataUrl;
                 try { localStorage.setItem('DC_PHOTO_' + role, dataUrl); } catch (e) { }
                 saveStateLocally(true);
-                if (typeof supabaseSyncSettings === 'function' && state.settings.supabaseEnabled) {
+                if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.apiSaveAdminDevPhoto === 'function') {
+                    google.script.run
+                        .withSuccessHandler(function (res) {
+                            if (res && res.success && res.photo) {
+                                state.settings[key] = res.photo;
+                                try { localStorage.setItem('DC_PHOTO_' + role, res.photo); } catch (e) { }
+                                saveStateLocally(true);
+                                if (typeof supabaseSyncSettings === 'function' && state.settings.supabaseEnabled) {
+                                    try { supabaseSyncSettings(state.settings); } catch (e) { }
+                                }
+                                if (typeof renderAuthHeader === 'function') renderAuthHeader();
+                                showToast('Photo saved to Google Drive.', 'success');
+                            }
+                        })
+                        .withFailureHandler(function (err) {
+                            console.warn('Drive photo upload notice:', err);
+                        })
+                        .apiSaveAdminDevPhoto(role, dataUrl);
+                } else if (typeof supabaseSyncSettings === 'function' && state.settings.supabaseEnabled) {
                     try { supabaseSyncSettings(state.settings); } catch (e) { }
                 }
                 if (typeof renderAuthHeader === 'function') renderAuthHeader();
@@ -1251,6 +1269,11 @@
         delete state.settings[key];
         try { localStorage.removeItem('DC_PHOTO_' + role); } catch (e) { }
         saveStateLocally(true);
+        if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.apiSaveAdminDevPhoto === 'function') {
+            google.script.run
+                .withFailureHandler(function (err) { console.warn('Drive photo remove notice:', err); })
+                .apiSaveAdminDevPhoto(role, '');
+        }
         if (typeof supabaseSyncSettings === 'function' && state.settings.supabaseEnabled) {
             try { supabaseSyncSettings(state.settings); } catch (e) { }
         }
@@ -1351,7 +1374,7 @@
                         const canUploadHere = (user.role === 'developer' || (user.role === 'admin' && canRoleUploadProfilePhoto('admin')));
                         return `
                     <div class="flex items-center gap-3.5 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700">
-                        <div class="w-14 h-14 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm overflow-hidden shrink-0">
+                        <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-600 to-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm overflow-hidden shrink-0">
                             ${modalPhoto
                                 ? `<img src="${escapeAttr(modalPhoto)}" alt="${escapeAttr(user.name || roleName)}" class="w-full h-full object-cover">`
                                 : escapeHtml((user.name || roleName).slice(0, 2).toUpperCase())}
@@ -2200,7 +2223,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50/70 border border-amber-200/80 p-3 sm:p-4 rounded-2xl">
                         <div class="flex items-center gap-3">
                             ${curTeacher.photo
-                    ? `<img src="${escapeAttr(curTeacher.photo)}" alt="${escapeAttr(curTeacher.name)}" class="w-10 h-10 rounded-xl object-cover border border-amber-300 shadow-xs shrink-0">`
+                    ? `<img src="${escapeAttr(curTeacher.photo)}" alt="${escapeAttr(curTeacher.name)}" class="w-10 h-10 rounded-full object-cover border border-amber-300 shadow-xs shrink-0">`
                     : `<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
                                     <i class="fa-solid fa-chalkboard-user"></i>
                                 </div>`}
@@ -5180,7 +5203,7 @@
                     <!-- Header -->
                     <div class="flex items-start justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
                         <div class="flex items-center gap-4">
-                            <div class="relative w-16 h-16 rounded-2xl overflow-hidden border-2 border-amber-500 shadow-md bg-amber-50 shrink-0">
+                            <div class="relative w-16 h-16 rounded-full overflow-hidden border-2 border-amber-500 shadow-md bg-amber-50 shrink-0">
                                 ${tch.photo ? `
                                     <img src="${escapeAttr(tch.photo)}" alt="${escapeHtml(tch.name)}" class="w-full h-full object-cover">
                                 ` : `
@@ -5485,7 +5508,7 @@
                 <div class="space-y-5 text-slate-800 dark:text-slate-100">
                     <div class="flex items-start justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                         <div class="flex items-center gap-3">
-                            <div class="w-14 h-14 rounded-2xl overflow-hidden bg-sky-50 border-2 border-sky-400 flex items-center justify-center text-sky-700 font-bold text-xl shrink-0">
+                            <div class="w-14 h-14 rounded-full overflow-hidden bg-sky-50 border-2 border-sky-400 flex items-center justify-center text-sky-700 font-bold text-xl shrink-0">
                                 ${student.photo
                                     ? `<img src="${escapeAttr(student.photo)}" alt="${escapeAttr(student.name)}" class="w-full h-full object-cover">`
                                     : escapeHtml(student.name.slice(0, 2))}
@@ -6734,7 +6757,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                             <div class="flex items-start sm:items-center gap-4">
                                 <div class="relative">
                                     ${curTeacher.photo
-                    ? `<img src="${escapeAttr(curTeacher.photo)}" alt="${escapeAttr(curTeacher.name)}" class="h-20 w-20 shrink-0 rounded-2xl object-cover border-2 border-amber-400 shadow-md">`
+                    ? `<img src="${escapeAttr(curTeacher.photo)}" alt="${escapeAttr(curTeacher.name)}" class="h-20 w-20 shrink-0 rounded-full object-cover border-2 border-amber-400 shadow-md">`
                     : `<div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-2xl font-bold text-white shadow-md">${escapeHtml(curTeacher.initials || curTeacher.name.slice(0, 2))}</div>`}
                                 </div>
                                 <div>
@@ -6776,7 +6799,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                             <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs hover:shadow-md transition flex flex-col justify-between">
                                 <div class="flex items-start gap-4">
                                     ${t.photo
-                            ? `<img src="${escapeAttr(t.photo)}" alt="${escapeAttr(t.name)}" class="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-md">`
+                            ? `<img src="${escapeAttr(t.photo)}" alt="${escapeAttr(t.name)}" class="h-16 w-16 shrink-0 rounded-full object-cover shadow-md">`
                             : `<div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${t.avatarColor || 'from-indigo-600 to-blue-600'} text-xl font-bold text-white shadow-md">${escapeHtml(t.initials || '')}</div>`}
                                     <div class="flex-1">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -7696,7 +7719,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                                 <td class="py-3 px-4">
                                                     <div class="flex items-center gap-3">
                                                         ${s.photo ? `
-                                                            <img src="${s.photo}" alt="${escapeHtml(s.name)}" class="w-9 h-9 rounded-xl object-cover border border-indigo-200 shrink-0">
+                                                            <img src="${s.photo}" alt="${escapeHtml(s.name)}" class="w-9 h-9 rounded-full object-cover border border-indigo-200 shrink-0">
                                                         ` : `
                                                             <div class="w-9 h-9 rounded-xl ${isBlocked ? 'bg-rose-100 text-rose-700' : isInactive ? 'bg-slate-100 text-slate-500' : 'bg-indigo-100 text-indigo-700'} font-bold text-xs flex items-center justify-center shrink-0">
                                                                 ${s.name.split(' ').map(n => n[0]).join('')}
