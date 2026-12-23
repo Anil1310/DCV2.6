@@ -3998,7 +3998,7 @@
         const modalHtml = `
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr ${tch.avatarColor || 'from-indigo-600 to-blue-600'} text-white flex items-center justify-center font-bold text-base shadow-xs">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-tr ${tch.avatarColor || 'from-indigo-600 to-blue-600'} text-white flex items-center justify-center font-bold text-base shadow-xs">
                             ${escapeHtml(tch.initials || tch.name.slice(0, 2))}
                         </div>
                         <div>
@@ -6609,41 +6609,6 @@
     async function ensureHtml2Canvas() {
         if (window.html2canvas) return window.html2canvas;
         return new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-            s.onload = () => resolve(window.html2canvas);
-            s.onerror = () => reject(new Error('Failed to load html2canvas. Check internet connection.'));
-            document.head.appendChild(s);
-        });
-    }
-
-    async function downloadReportCard(format, studentId) {
-        const stu = state.students.find(s => s.id === studentId);
-        const card = document.getElementById('student-report-card-container');
-        if (!card || !stu) {
-            showToast('Report card content not found.', 'error');
-            return;
-        }
-        const safeName = String(stu.name || 'Student').replace(/[^a-z0-9_-]+/gi, '_');
-
-        showToast(`Generating ${format.toUpperCase()} report card...`, 'info');
-
-        try {
-            const h2c = await ensureHtml2Canvas();
-            const canvas = await h2c(card, {
-                scale: 2,
-                useCORS: true,
-                backgroundColor: '#ffffff'
-            });
-
-            if (format === 'jpeg') {
-                canvas.toBlob(blob => {
-                    if (!blob) throw new Error('Could not create JPEG blob');
-                    downloadBlob(blob, `Divine_Classes_Report_${safeName}.jpg`);
-                    showToast('Report Card downloaded as high-resolution JPEG!', 'success');
-                }, 'image/jpeg', 0.95);
-            } else if (format === 'pdf') {
-                const jpegUrl = canvas.toDataURL('image/jpeg', 0.95);
                 const pdfBlob = buildSingleImagePdf(jpegUrl, canvas.width, canvas.height);
                 downloadBlob(pdfBlob, `Divine_Classes_Report_${safeName}.pdf`);
                 showToast('Report Card downloaded as Digitally Signed PDF!', 'success');
@@ -6758,7 +6723,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                 <div class="relative">
                                     ${curTeacher.photo
                     ? `<img src="${escapeAttr(curTeacher.photo)}" alt="${escapeAttr(curTeacher.name)}" class="h-20 w-20 shrink-0 rounded-full object-cover border-2 border-amber-400 shadow-md">`
-                    : `<div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-2xl font-bold text-white shadow-md">${escapeHtml(curTeacher.initials || curTeacher.name.slice(0, 2))}</div>`}
+                    : `<div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 to-amber-700 text-2xl font-bold text-white shadow-md">${escapeHtml(curTeacher.initials || curTeacher.name.slice(0, 2))}</div>`}
                                 </div>
                                 <div>
                                     <div class="flex flex-wrap items-center gap-2">
@@ -6800,7 +6765,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                 <div class="flex items-start gap-4">
                                     ${t.photo
                             ? `<img src="${escapeAttr(t.photo)}" alt="${escapeAttr(t.name)}" class="h-16 w-16 shrink-0 rounded-full object-cover shadow-md">`
-                            : `<div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${t.avatarColor || 'from-indigo-600 to-blue-600'} text-xl font-bold text-white shadow-md">${escapeHtml(t.initials || '')}</div>`}
+                            : `<div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${t.avatarColor || 'from-indigo-600 to-blue-600'} text-xl font-bold text-white shadow-md">${escapeHtml(t.initials || '')}</div>`}
                                     <div class="flex-1">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <h3 class="text-base font-bold text-slate-900 font-heading">${escapeHtml(t.name)}</h3>
@@ -7825,7 +7790,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                             <tr class="hover:bg-slate-50/60 transition ${isBlocked ? 'bg-rose-50/20' : ''}">
                                                 <td class="py-3 px-4">
                                                     <div class="flex items-center gap-3">
-                                                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr ${tr.avatarColor || 'from-indigo-600 to-blue-600'} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                                                        <div class="w-9 h-9 rounded-full bg-gradient-to-tr ${tr.avatarColor || 'from-indigo-600 to-blue-600'} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
                                                             ${tr.initials || tr.name.split(' ').map(n => n[0]).join('')}
                                                         </div>
                                                         <div>

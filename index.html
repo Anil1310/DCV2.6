@@ -3989,7 +3989,7 @@ window.DIVINE_PAGE_BACKENDS = {
                             <div class="w-14 h-14 rounded-2xl bg-white/10 border-2 border-indigo-400/40 p-1 flex items-center justify-center shrink-0 shadow-md">
                                 ${photo
                                     ? `<img src="${escapeAttr(photo)}" alt="${escapeAttr(curStudent.name)}" class="w-full h-full object-cover rounded-xl">`
-                                    : `<div class="w-full h-full rounded-xl bg-indigo-600 flex items-center justify-center text-lg font-bold text-white">${escapeHtml(initials)}</div>`}
+                                    : `<div class="w-full h-full rounded-full bg-indigo-600 flex items-center justify-center text-lg font-bold text-white">${escapeHtml(initials)}</div>`}
                             </div>
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
@@ -8321,7 +8321,7 @@ window.DIVINE_PAGE_BACKENDS = {
         const modalHtml = `
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr ${tch.avatarColor || 'from-indigo-600 to-blue-600'} text-white flex items-center justify-center font-bold text-base shadow-xs">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-tr ${tch.avatarColor || 'from-indigo-600 to-blue-600'} text-white flex items-center justify-center font-bold text-base shadow-xs">
                             ${escapeHtml(tch.initials || tch.name.slice(0, 2))}
                         </div>
                         <div>
@@ -11081,7 +11081,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                 <div class="relative">
                                     ${curTeacher.photo
                     ? `<img src="${escapeAttr(curTeacher.photo)}" alt="${escapeAttr(curTeacher.name)}" class="h-20 w-20 shrink-0 rounded-full object-cover border-2 border-amber-400 shadow-md">`
-                    : `<div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-2xl font-bold text-white shadow-md">${escapeHtml(curTeacher.initials || curTeacher.name.slice(0, 2))}</div>`}
+                    : `<div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 to-amber-700 text-2xl font-bold text-white shadow-md">${escapeHtml(curTeacher.initials || curTeacher.name.slice(0, 2))}</div>`}
                                 </div>
                                 <div>
                                     <div class="flex flex-wrap items-center gap-2">
@@ -11123,7 +11123,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                 <div class="flex items-start gap-4">
                                     ${t.photo
                             ? `<img src="${escapeAttr(t.photo)}" alt="${escapeAttr(t.name)}" class="h-16 w-16 shrink-0 rounded-full object-cover shadow-md">`
-                            : `<div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${t.avatarColor || 'from-indigo-600 to-blue-600'} text-xl font-bold text-white shadow-md">${escapeHtml(t.initials || '')}</div>`}
+                            : `<div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${t.avatarColor || 'from-indigo-600 to-blue-600'} text-xl font-bold text-white shadow-md">${escapeHtml(t.initials || '')}</div>`}
                                     <div class="flex-1">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <h3 class="text-base font-bold text-slate-900 font-heading">${escapeHtml(t.name)}</h3>
@@ -12148,7 +12148,7 @@ _Tamper-evident record synced with Divine Classes cloud database._`;
                                             <tr class="hover:bg-slate-50/60 transition ${isBlocked ? 'bg-rose-50/20' : ''}">
                                                 <td class="py-3 px-4">
                                                     <div class="flex items-center gap-3">
-                                                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr ${tr.avatarColor || 'from-indigo-600 to-blue-600'} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                                                        <div class="w-9 h-9 rounded-full bg-gradient-to-tr ${tr.avatarColor || 'from-indigo-600 to-blue-600'} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
                                                             ${tr.initials || tr.name.split(' ').map(n => n[0]).join('')}
                                                         </div>
                                                         <div>
