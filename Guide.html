@@ -3,8 +3,8 @@
 
 **For:** Institute Administrators, Directors & Academic Coordinators  
 **Role:** Admin (Full Governance & Management)  
-**Version:** 2.5 Cloud Edition  
-**Last updated:** November 2026
+**Version:** 2.6 Cloud Edition  
+**Last updated:** December 2026
 
 ---
 
@@ -52,10 +52,12 @@ Welcome to the **Divine Classes Administrator Portal**. As an Administrator, you
 The Dashboard acts as your central command center with high-level KPI cards and 1-click operational shortcuts.
 
 ### KPI Metric Cards
+- **Active Students:** Total enrolled students with direct access to the **Students** directory and ID cards.
 - **Active Batches:** Total active coaching batches and enrolled student count.
-- **Study Uploads:** Total assignments, DPP worksheets, and test papers hosted on Google Drive.
 - **Offline Class Tests:** Total evaluated exams conducted this academic cycle.
-- **Pending Fees:** Total outstanding dues across all active students with instant collection tracking.
+- **Study Uploads:** Total assignments, DPP worksheets, and test papers hosted on Google Drive.
+
+> **Sidebar Organization:** **Students** and **Batches** are separate pages in the sidebar for cleaner navigation, grouped under **Overview**, **Institute**, **Academics**, **Finance & Access**, **Engagement**, and **System**.
 
 ### Quick Actions
 - **Create Batch:** Opens the batch setup wizard.
@@ -82,6 +84,8 @@ Batches structure your coaching curriculum by class, target exam, and schedule.
 
 ### 3.2 Managing Batch Rosters
 - Open any batch card to see all currently enrolled students, their roll numbers, and contact details.
+- Click the red **Remove** button on a batch roster to **unenroll** a student from that batch only — the student stays in the database and shows **No Batch** in the **Students** page.
+- To permanently delete a student from the database and Supabase, use **Delete** from the **Students** page.
 - Use **View Batch Materials →** to inspect uploaded DPPs for that specific batch.
 
 ---
@@ -90,19 +94,20 @@ Batches structure your coaching curriculum by class, target exam, and schedule.
 
 Manage student registrations from inquiry to graduation.
 
-### 4.1 Enrolling a Brand-New Student
-1. Open **Batches & Students**.
-2. Click **Add Student** on the batch card, then select **Enroll Brand New Student**.
-3. Fill in the student record:
+### 4.1 Standardized IDs & Enrolling a Brand-New Student
+1. Open **Students** (or **Batches → Add Student**).
+2. Click **Add Student** / **Enroll Brand New Student**.
+3. The portal automatically assigns sequential IDs (`S001`, `S002`, …) and roll numbers (`DC-001`, `DC-002`, …) in ascending order across every table (`T001` for teachers, `B001` for batches, `OT001` for tests, `M001` for materials, etc.).
+4. Fill in the student record:
    - **Full Name:** Student's legal name.
-   - **Roll Number:** Unique identifier (e.g. `DC-101`).
+   - **Roll Number:** Auto-generated unique identifier (e.g. `DC-001`).
    - **Parent / Guardian Name:** For communications.
    - **Phone / WhatsApp:** Parent contact number for attendance alerts and fee reminders.
-   - **Target Batch:** Assigned class/batch.
+   - **Target Batch:** Assigned class/batch (or leave unassigned as **No Batch**).
    - **Monthly Fee / Total Course Fee:** Fee obligation.
    - **Fee Due Date:** Monthly billing cycle date.
    - **Photo:** (Optional) Upload student avatar or passport photo.
-4. Click **Save Student**. The student is automatically enrolled and given login credentials (`password123`).
+5. Click **Save Student**. The student is automatically enrolled and given login credentials (`password123`).
 
 ### 4.2 Generating Official Student ID Cards
 1. Locate the student in **Batches & Students** or the Fee Ledger.
@@ -118,12 +123,13 @@ Admin has full view and editing permissions over institute-wide attendance.
 
 ### 5.1 Marking Daily Batch Attendance
 1. Open **Attendance**.
-2. Select the **Month**, **Date**, and **Batch**.
-3. For each student, mark:
+2. Admin/Developer opens in **All Batches** view by default — choose a specific **Batch**, **Month**, and **Date** (future dates are automatically locked).
+3. For each student (one attendance record per student per day), mark:
    - **Present** (Green)
-   - **Absent** (Red)
    - **Late** (Amber)
-4. Click **Save attendance** to commit records to the database.
+   - **Absent** (Red)
+   - **Leave** (Blue)
+4. Click **Save attendance** to commit records to Supabase. All 4 attendance KPI cards (**Present**, **Late**, **Absent**, **Leave**) refresh immediately.
 
 ### 5.2 Reviewing Monthly Registers
 - Scroll down to the **Monthly Register** table below the marking grid.
@@ -268,13 +274,16 @@ Divine Classes includes an AI Study Assistant powered by Google Gemini.
 
 ---
 
-## 16. Cloud Sync, Database Backups & Data Safety
+## 16. Cloud Sync, Google Sheets Backup, Reports & Data Safety
 
-The portal uses a resilient dual-layer architecture:
+The portal uses a resilient multi-layer architecture across **web browsers**, **GitHub Pages**, **Google Apps Script**, and the **Android APK**:
 - **Instant Local Storage:** Changes save immediately to device cache.
-- **Cloud Database:** Automatic background synchronization with Supabase and Google Sheets.
-- **Manual Sync:** Click the Cloud icon in the top header at any time to force an instant two-way sync.
-- **Safety Tip:** Export the Fee Ledger to CSV at the end of each billing cycle for extra offline backup.
+- **Primary Cloud Database (Supabase):** Automatic real-time two-way synchronization across desktop and mobile devices.
+- **Google Sheets Cloud Backup (Background Mirror):** Open **Settings → Database Connections** and toggle **Google Sheets Cloud Backup** ON. Settings toggles auto-save immediately. When ON, changes sync silently in the background using **incremental row-level diff sync** (only changed rows/tables are updated without clearing unchanged rows). When OFF, Google Sheets is not written to.
+- **Compact Cloud Sync Button:** The header shows a small circular cloud icon that rotates while syncing. Tap it to briefly expand and view the **last sync time** and force a manual sync.
+- **Reports Hub (Excel / CSV Downloads):** Open **Reports** from the sidebar (Admin & Teacher) to download clean Excel-compatible `.csv` reports for Students, Batches, Attendance, Fees, Offline Marks, Materials, Teachers, Gallery, Feedback, and Notifications.
+- **Android APK Over-the-Air Updates:** Installed `.apk` apps pull live updates automatically on next open without reinstalling.
+- **Safety Tip:** Export the Fee Ledger and Reports to CSV at the end of each billing cycle for extra offline backup.
 
 ---
 
@@ -306,7 +315,9 @@ The portal uses a resilient dual-layer architecture:
 | Print PTM Report Card | Offline Marks Tracker → Print Report | Admin / Teacher / Student |
 | Add Faculty Member | Faculty Management → Add Faculty Profile | Admin Only |
 | Add Result Banner | Results & Gallery → Share Result Banner | Admin Only |
-| Manual Cloud Sync | Header Cloud Icon | All |
+| Download Module Reports | Reports → Select Module → Download Excel (CSV) | Admin / Teacher |
+| Toggle Google Sheets Backup | Settings → Database Connections | Admin / Dev |
+| Manual Cloud Sync | Header Cloud Icon (click to view timestamp) | All |
 
 </textarea>
 
@@ -315,8 +326,8 @@ The portal uses a resilient dual-layer architecture:
 
 **For:** Faculty Members, Mentors & Subject Teachers  
 **Role:** Teacher (Classroom Operations, Attendance, DPPs & Marks)  
-**Version:** 2.5 Cloud Edition  
-**Last updated:** November 2026
+**Version:** 2.6 Cloud Edition  
+**Last updated:** December 2026
 
 ---
 
@@ -395,11 +406,12 @@ Taking attendance takes less than 30 seconds per batch.
 1. Open **Attendance** from the sidebar or bottom navigation bar.
 2. Select the current **Month** and **Date**.
 3. Select your **Batch** from the dropdown. The student roster appears automatically.
-4. For each student, tap:
+4. For each student (one record per student per day; future dates are locked), tap:
    - **Present** (Green button)
-   - **Absent** (Red button)
    - **Late** (Amber button)
-5. Tap **Save attendance** at the bottom of the roster to commit the day's record to the cloud.
+   - **Absent** (Red button)
+   - **Leave** (Blue button)
+5. Tap **Save attendance** at the bottom of the roster to commit the day's record to Supabase and update all 4 KPI cards immediately.
 
 ### 4.2 Correcting Attendance
 - If a student arrives late after attendance was saved, tap **Edit** next to their name.
@@ -467,9 +479,11 @@ Evaluate weekly and monthly classroom tests with ease.
 ## 9. Teacher Profile & Faculty Card
 
 Showcase your academic credentials:
-- Open **Faculty Management** and locate your profile under **My Faculty Profile**.
-- Tap **Edit My Profile** to update your bio, qualifications, subjects taught, and profile photo.
+- Open **Faculty** to view **all active teacher profiles** across the institute, including bios, subjects taught, and qualifications — tap **View Profile** to open any teacher's profile card.
+- Locate your own profile under **My Faculty Profile** and tap **Edit My Profile** to update your bio, qualifications, subjects taught, and profile photo.
 - Tap **Faculty ID Card** to generate or print your official digital faculty identification card.
+
+> **Reports Hub:** Teachers also have access to **Reports** in the sidebar to download Excel (`.csv`) reports for Students, Batches, Attendance, Offline Marks, and Study Materials.
 
 ---
 
@@ -551,8 +565,8 @@ Leverage Google Gemini as your 24/7 academic teaching assistant:
 
 **For:** Students & Parents  
 **Role:** Student (Learning, Assignments, Attendance & Exam Progress)  
-**Version:** 2.5 Cloud Edition  
-**Last updated:** November 2026
+**Version:** 2.6 Cloud Edition  
+**Last updated:** December 2026
 
 ---
 
@@ -635,9 +649,10 @@ Consistency is the key to cracking competitive exams.
 - Open **Attendance** or tap **View Attendance Sheet** on the Dashboard.
 - See every day of the month marked clearly:
   - **Present:** Marked in Green
-  - **Absent:** Marked in Red
   - **Late:** Marked in Amber
-- View your **Attendance Percentage**. Aim to keep your attendance above **85%** throughout the academic session!
+  - **Absent:** Marked in Red
+  - **Leave:** Marked in Blue
+- View your **Attendance Percentage**. Aim to keep your attendance above **85%** throughout the academic session! *(Future dates are locked automatically.)*
 
 ---
 
@@ -679,8 +694,8 @@ Track your academic progress after every offline classroom test.
 
 ## 8. Faculty & Teacher Mentors
 
-- Open **Faculty Management** to view your teachers.
-- Read teacher bios, subject specializations, and qualifications.
+- Open **Faculty** to view **every active teacher's profile** at the institute.
+- Tap **View Profile** on any card to read teacher bios, subject specializations, qualifications, and contact details.
 - Find out designated doubt-clearing timings.
 
 ---
@@ -781,8 +796,8 @@ Stuck on a tricky concept at 11 PM? The **Divine AI Study Assistant** is here fo
 
 **For:** Institute Administrators, Directors & Academic Coordinators  
 **Role:** Admin (Full Governance & Management)  
-**Version:** 2.5 Cloud Edition  
-**Last updated:** November 2026
+**Version:** 2.6 Cloud Edition  
+**Last updated:** December 2026
 
 ---
 
@@ -830,10 +845,12 @@ Welcome to the **Divine Classes Administrator Portal**. As an Administrator, you
 The Dashboard acts as your central command center with high-level KPI cards and 1-click operational shortcuts.
 
 ### KPI Metric Cards
+- **Active Students:** Total enrolled students with direct access to the **Students** directory and ID cards.
 - **Active Batches:** Total active coaching batches and enrolled student count.
-- **Study Uploads:** Total assignments, DPP worksheets, and test papers hosted on Google Drive.
 - **Offline Class Tests:** Total evaluated exams conducted this academic cycle.
-- **Pending Fees:** Total outstanding dues across all active students with instant collection tracking.
+- **Study Uploads:** Total assignments, DPP worksheets, and test papers hosted on Google Drive.
+
+> **Sidebar Organization:** **Students** and **Batches** are separate pages in the sidebar for cleaner navigation, grouped under **Overview**, **Institute**, **Academics**, **Finance & Access**, **Engagement**, and **System**.
 
 ### Quick Actions
 - **Create Batch:** Opens the batch setup wizard.
@@ -860,6 +877,8 @@ Batches structure your coaching curriculum by class, target exam, and schedule.
 
 ### 3.2 Managing Batch Rosters
 - Open any batch card to see all currently enrolled students, their roll numbers, and contact details.
+- Click the red **Remove** button on a batch roster to **unenroll** a student from that batch only — the student stays in the database and shows **No Batch** in the **Students** page.
+- To permanently delete a student from the database and Supabase, use **Delete** from the **Students** page.
 - Use **View Batch Materials →** to inspect uploaded DPPs for that specific batch.
 
 ---
@@ -868,19 +887,20 @@ Batches structure your coaching curriculum by class, target exam, and schedule.
 
 Manage student registrations from inquiry to graduation.
 
-### 4.1 Enrolling a Brand-New Student
-1. Open **Batches & Students**.
-2. Click **Add Student** on the batch card, then select **Enroll Brand New Student**.
-3. Fill in the student record:
+### 4.1 Standardized IDs & Enrolling a Brand-New Student
+1. Open **Students** (or **Batches → Add Student**).
+2. Click **Add Student** / **Enroll Brand New Student**.
+3. The portal automatically assigns sequential IDs (`S001`, `S002`, …) and roll numbers (`DC-001`, `DC-002`, …) in ascending order across every table (`T001` for teachers, `B001` for batches, `OT001` for tests, `M001` for materials, etc.).
+4. Fill in the student record:
    - **Full Name:** Student's legal name.
-   - **Roll Number:** Unique identifier (e.g. `DC-101`).
+   - **Roll Number:** Auto-generated unique identifier (e.g. `DC-001`).
    - **Parent / Guardian Name:** For communications.
    - **Phone / WhatsApp:** Parent contact number for attendance alerts and fee reminders.
-   - **Target Batch:** Assigned class/batch.
+   - **Target Batch:** Assigned class/batch (or leave unassigned as **No Batch**).
    - **Monthly Fee / Total Course Fee:** Fee obligation.
    - **Fee Due Date:** Monthly billing cycle date.
    - **Photo:** (Optional) Upload student avatar or passport photo.
-4. Click **Save Student**. The student is automatically enrolled and given login credentials (`password123`).
+5. Click **Save Student**. The student is automatically enrolled and given login credentials (`password123`).
 
 ### 4.2 Generating Official Student ID Cards
 1. Locate the student in **Batches & Students** or the Fee Ledger.
@@ -896,12 +916,13 @@ Admin has full view and editing permissions over institute-wide attendance.
 
 ### 5.1 Marking Daily Batch Attendance
 1. Open **Attendance**.
-2. Select the **Month**, **Date**, and **Batch**.
-3. For each student, mark:
+2. Admin/Developer opens in **All Batches** view by default — choose a specific **Batch**, **Month**, and **Date** (future dates are automatically locked).
+3. For each student (one attendance record per student per day), mark:
    - **Present** (Green)
-   - **Absent** (Red)
    - **Late** (Amber)
-4. Click **Save attendance** to commit records to the database.
+   - **Absent** (Red)
+   - **Leave** (Blue)
+4. Click **Save attendance** to commit records to Supabase. All 4 attendance KPI cards (**Present**, **Late**, **Absent**, **Leave**) refresh immediately.
 
 ### 5.2 Reviewing Monthly Registers
 - Scroll down to the **Monthly Register** table below the marking grid.
@@ -1046,13 +1067,16 @@ Divine Classes includes an AI Study Assistant powered by Google Gemini.
 
 ---
 
-## 16. Cloud Sync, Database Backups & Data Safety
+## 16. Cloud Sync, Google Sheets Backup, Reports & Data Safety
 
-The portal uses a resilient dual-layer architecture:
+The portal uses a resilient multi-layer architecture across **web browsers**, **GitHub Pages**, **Google Apps Script**, and the **Android APK**:
 - **Instant Local Storage:** Changes save immediately to device cache.
-- **Cloud Database:** Automatic background synchronization with Supabase and Google Sheets.
-- **Manual Sync:** Click the Cloud icon in the top header at any time to force an instant two-way sync.
-- **Safety Tip:** Export the Fee Ledger to CSV at the end of each billing cycle for extra offline backup.
+- **Primary Cloud Database (Supabase):** Automatic real-time two-way synchronization across desktop and mobile devices.
+- **Google Sheets Cloud Backup (Background Mirror):** Open **Settings → Database Connections** and toggle **Google Sheets Cloud Backup** ON. Settings toggles auto-save immediately. When ON, changes sync silently in the background using **incremental row-level diff sync** (only changed rows/tables are updated without clearing unchanged rows). When OFF, Google Sheets is not written to.
+- **Compact Cloud Sync Button:** The header shows a small circular cloud icon that rotates while syncing. Tap it to briefly expand and view the **last sync time** and force a manual sync.
+- **Reports Hub (Excel / CSV Downloads):** Open **Reports** from the sidebar (Admin & Teacher) to download clean Excel-compatible `.csv` reports for Students, Batches, Attendance, Fees, Offline Marks, Materials, Teachers, Gallery, Feedback, and Notifications.
+- **Android APK Over-the-Air Updates:** Installed `.apk` apps pull live updates automatically on next open without reinstalling.
+- **Safety Tip:** Export the Fee Ledger and Reports to CSV at the end of each billing cycle for extra offline backup.
 
 ---
 
@@ -1084,7 +1108,9 @@ The portal uses a resilient dual-layer architecture:
 | Print PTM Report Card | Offline Marks Tracker → Print Report | Admin / Teacher / Student |
 | Add Faculty Member | Faculty Management → Add Faculty Profile | Admin Only |
 | Add Result Banner | Results & Gallery → Share Result Banner | Admin Only |
-| Manual Cloud Sync | Header Cloud Icon | All |
+| Download Module Reports | Reports → Select Module → Download Excel (CSV) | Admin / Teacher |
+| Toggle Google Sheets Backup | Settings → Database Connections | Admin / Dev |
+| Manual Cloud Sync | Header Cloud Icon (click to view timestamp) | All |
 
 </textarea>
 
@@ -1985,15 +2011,15 @@ Some mobile browsers force dark mode on every website. If the portal stays dark 
 ### 21.1 How saving works
 
 - Changes are saved on the device immediately.
-- The portal then syncs to the cloud database automatically.
-- The header cloud button forces a manual sync.
+- Settings toggles (such as **Google Sheets Cloud Backup**) auto-save immediately on change.
+- The header shows a compact `24×24px` cloud icon that **rotates while syncing**; tapping it expands briefly to a compact timestamp pill showing the **last sync time** and triggers a manual sync.
+- Before sending state over `google.script.run`, reserved trailing-underscore keys (such as `__probe__`) are automatically stripped so Google Apps Script RPC calls never fail.
 
-### 21.2 Primary database and backup
+### 21.2 Primary database, Google Sheets backup & incremental diff sync
 
-- **Primary Cloud Database** stores students, batches, attendance, materials, tests, gallery, feedback and notifications.
-- **Cloud Mirror Backup** keeps a secondary copy when enabled.
-- **Google Sheets** can be used as a backup/mirror.
-- The all-data clear removes **External Study Links Hub** records but preserves **Settings_Config** and Supabase `settings_config`.
+- **Supabase (Primary Cloud Database)** stores `students`, `batches`, `teachers`, `attendance`, `offline_tests`, `materials`, `gallery`, `external_links`, `feedbacks`, `notifications`, `settings_config`, and the `db_json` snapshot.
+- **Google Sheets Cloud Backup** runs silently in the background **only when toggled ON**. It uses **incremental row-level diff sync** — updating only changed rows and changed tables (`teachers`, `batches`, `students`, `attendance`, `offline_tests`, `materials`, `external_links`, `gallery`, `feedbacks`, `notifications`, `settings_config` / `Settings_Config`, `db_json`) without clearing or rewriting unchanged rows.
+- **Android APK Over-the-Air Updates:** Running `./Automation/4_Deploy_Update.command` (macOS) or `Automation/4_Deploy_Update.bat` (Windows) pushes code to Google Apps Script and updates the live deployment (`AKfycbzlbJUklVvhuJzIDoWv3a3CXY4trX435BiGD1JGIOeuYJC7PiR5lqI15Ymz0kFEpf0P`), updating all installed `.apk` apps automatically on next open.
 
 ### 21.3 Offline mode
 
@@ -2021,7 +2047,7 @@ If a change is not visible, check the internet connection and confirm the cloud 
 
 ## 22. Dummy / Demo Data
 
-The portal can create six sample records per table for testing.
+The portal can create **5 sample records per table** for testing using standardized ascending IDs (`T001–T005`, `B001–B005`, `S001–S005` / `DC-001–DC-005`, `A001–A005`, `OT001–OT005`, `M001–M005`, `G001–G005`, `F001–F005`, `N001–N005`), while leaving `Settings_Config` / `settings_config` and `external_links` untouched.
 
 ### 22.1 Demo data availability
 
