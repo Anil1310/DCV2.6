@@ -1218,7 +1218,7 @@
                         <div class="flex justify-between"><span class="text-slate-500 font-medium">Account ID:</span><span class="font-medium text-slate-800 dark:text-slate-200 font-mono">${escapeHtml(user.identifier)}</span></div>
                         <div class="flex justify-between"><span class="text-slate-500 font-medium">Role Permission:</span><span class="font-bold text-indigo-600 dark:text-indigo-400">Master Administrator</span></div>
                         <div class="flex justify-between"><span class="text-slate-500 font-medium">Institute:</span><span class="font-semibold text-slate-800 dark:text-slate-200">${escapeHtml((state.settings && state.settings.instituteName) || 'Divine Classes')}</span></div>
-                        ${user.role === 'developer' ? `<div class="flex justify-between"><span class="text-slate-500 font-medium">Database:</span><span class="font-bold text-emerald-600"><i class="fa-solid fa-cloud mr-1"></i>Supabase</span></div>` : ''}
+                        ${(user.role === 'developer' || user.role === 'admin') ? `<div class="flex justify-between"><span class="text-slate-500 font-medium">Database:</span><span class="font-bold text-emerald-600"><i class="fa-solid fa-cloud mr-1"></i>Supabase</span></div>` : ''}
                     </div>
                 `;
             editButtonHtml = user.role === 'developer' ? `
