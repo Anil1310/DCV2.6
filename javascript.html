@@ -4999,7 +4999,28 @@
             showToast('Nothing to download.', 'error');
             return;
         }
-        // On mobile WebView, prefer the native Share sheet when supported so files actually save/share
+        // Native Android APK bridge: saves to Downloads/Divine Classes/ and opens immediately
+        const nativeBridge = (window.android && typeof window.android.saveAndOpenFile === 'function')
+            ? window.android
+            : ((window.androidBridge && typeof window.androidBridge.saveAndOpenFile === 'function') ? window.androidBridge : null);
+        if (nativeBridge) {
+            try {
+                const reader = new FileReader();
+                reader.onload = function () {
+                    try {
+                        nativeBridge.saveAndOpenFile(String(reader.result || ''), filename, blob.type || 'application/octet-stream');
+                    } catch (err) {
+                        fallbackDownloadBlob(blob, filename);
+                    }
+                };
+                reader.onerror = function () {
+                    fallbackDownloadBlob(blob, filename);
+                };
+                reader.readAsDataURL(blob);
+                return;
+            } catch (e) {}
+        }
+        // On older mobile WebView without saveAndOpenFile, prefer the native Share sheet when supported
         if (isMobileWebView() && typeof File === 'function' && navigator.share && navigator.canShare) {
             try {
                 const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });

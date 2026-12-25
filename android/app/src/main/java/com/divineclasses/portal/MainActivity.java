@@ -2,6 +2,7 @@
 package com.divineclasses.portal;
 
 import android.Manifest;
+import android.app.DownloadManager;
 import android.content.Intent;
 import android.content.ContentValues;
 import android.content.pm.PackageManager;
@@ -9,17 +10,22 @@ import android.content.ActivityNotFoundException;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.Typeface;
+import android.media.MediaScannerConnection;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.speech.RecognizerIntent;
+import android.util.Base64;
+import android.webkit.MimeTypeMap;
 import android.webkit.PermissionRequest;
+import android.webkit.URLUtil;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.CookieManager;
@@ -37,6 +43,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
@@ -46,6 +53,9 @@ import androidx.core.splashscreen.SplashScreen;
 
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -214,6 +224,36 @@ public final class MainActivity extends ComponentActivity {
         webView.addJavascriptInterface(new AndroidSupabaseBridge(), "androidSupabase");
         webView.addJavascriptInterface(new AndroidExternalLinkBridge(), "android");
         webView.addJavascriptInterface(new AndroidExternalLinkBridge(), "androidBridge");
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+            if (url == null || url.trim().isEmpty()) {
+                return;
+            }
+            if (url.startsWith("http://") || url.startsWith("https://")) {
+                try {
+                    String fileName = URLUtil.guessFileName(url, contentDisposition, mimetype);
+                    DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                    req.setMimeType(mimetype);
+                    String cookies = CookieManager.getInstance().getCookie(url);
+                    if (cookies != null && !cookies.isEmpty()) {
+                        req.addRequestHeader("cookie", cookies);
+                    }
+                    if (userAgent != null && !userAgent.isEmpty()) {
+                        req.addRequestHeader("User-Agent", userAgent);
+                    }
+                    req.setTitle(fileName);
+                    req.setDescription("Downloading to Downloads/Divine Classes");
+                    req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Divine Classes/" + fileName);
+                    DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    if (dm != null) {
+                        dm.enqueue(req);
+                        Toast.makeText(this, "Downloading to Downloads/Divine Classes/" + fileName, Toast.LENGTH_LONG).show();
+                    }
+                } catch (Exception e) {
+                    openExternalIntent(url);
+                }
+            }
+        });
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
         CookieManager.getInstance().setAcceptFileSchemeCookies(true);
         webView.setWebViewClient(new WebViewClient() {
@@ -983,6 +1023,117 @@ public final class MainActivity extends ComponentActivity {
                 runOnUiThread(() -> openExternalIntent(url));
             }
         }
+
+        @JavascriptInterface
+        public void saveAndOpenFile(String base64Data, String filename, String mimeType) {
+            if (base64Data == null || base64Data.trim().isEmpty()) {
+                return;
+            }
+            new Thread(() -> saveAndOpenBase64File(base64Data, filename, mimeType)).start();
+        }
+    }
+
+    private void saveAndOpenBase64File(String rawBase64, String rawFilename, String rawMimeType) {
+        try {
+            String base64 = rawBase64;
+            int commaIdx = base64.indexOf(',');
+            if (base64.startsWith("data:") && commaIdx > 0) {
+                base64 = base64.substring(commaIdx + 1);
+            }
+            byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+
+            String safeName = (rawFilename == null || rawFilename.trim().isEmpty())
+                    ? ("Divine_Classes_" + System.currentTimeMillis())
+                    : rawFilename.replaceAll("[^a-zA-Z0-9._-]", "_");
+
+            String mime = (rawMimeType == null || rawMimeType.trim().isEmpty()
+                    || "application/octet-stream".equalsIgnoreCase(rawMimeType))
+                    ? guessMimeType(safeName)
+                    : rawMimeType.split(";")[0].trim();
+
+            Uri savedUri = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                values.put(MediaStore.Downloads.MIME_TYPE, mime);
+                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Divine Classes");
+                values.put(MediaStore.Downloads.IS_PENDING, 1);
+
+                savedUri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (savedUri != null) {
+                    try (OutputStream out = getContentResolver().openOutputStream(savedUri)) {
+                        if (out != null) {
+                            out.write(bytes);
+                            out.flush();
+                        }
+                    }
+                    values.clear();
+                    values.put(MediaStore.Downloads.IS_PENDING, 0);
+                    getContentResolver().update(savedUri, values, null, null);
+                }
+            } else {
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Divine Classes");
+                if (!dir.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    dir.mkdirs();
+                }
+                File target = new File(dir, safeName);
+                try (FileOutputStream fos = new FileOutputStream(target)) {
+                    fos.write(bytes);
+                    fos.flush();
+                }
+                MediaScannerConnection.scanFile(this, new String[]{target.getAbsolutePath()}, new String[]{mime}, null);
+                savedUri = Uri.fromFile(target);
+            }
+
+            final Uri finalUri = savedUri;
+            final String finalMime = mime;
+            final String finalName = safeName;
+            runOnUiThread(() -> {
+                Toast.makeText(this, "Saved to Downloads/Divine Classes/" + finalName, Toast.LENGTH_LONG).show();
+                if (finalUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    openOrShareSavedUri(finalUri, finalMime, finalName);
+                }
+            });
+        } catch (Exception e) {
+            runOnUiThread(() -> Toast.makeText(this, "Could not save file: " + e.getMessage(), Toast.LENGTH_LONG).show());
+        }
+    }
+
+    private void openOrShareSavedUri(Uri uri, String mimeType, String title) {
+        Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+        viewIntent.setDataAndType(uri, mimeType);
+        viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(Intent.createChooser(viewIntent, "Open " + title));
+            return;
+        } catch (ActivityNotFoundException ignored) {
+        } catch (Exception ignored) {
+        }
+        try {
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType(mimeType);
+            shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
+            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(Intent.createChooser(shareIntent, "Share " + title));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private String guessMimeType(String filename) {
+        String lower = filename.toLowerCase();
+        if (lower.endsWith(".csv")) return "text/csv";
+        if (lower.endsWith(".xlsx")) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        if (lower.endsWith(".xls")) return "application/vnd.ms-excel";
+        if (lower.endsWith(".pdf")) return "application/pdf";
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        if (lower.endsWith(".png")) return "image/png";
+        String ext = MimeTypeMap.getFileExtensionFromUrl(lower);
+        if (ext != null && !ext.isEmpty()) {
+            String detected = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+            if (detected != null) return detected;
+        }
+        return "application/octet-stream";
     }
 
     public final class AndroidVoiceInputBridge {
