@@ -9180,16 +9180,19 @@ window.DIVINE_PAGE_BACKENDS = {
                         </div>
                     </div>
                     <div class="mt-6 flex flex-wrap justify-center gap-2 no-print">
-                        <button type="button" onclick="downloadElementAsFile('fee-receipt-card', 'jpg', 'Divine_Classes_Fee_Receipt')" class="px-3.5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700 cursor-pointer">
+                        <button type="button" onclick="downloadElementAsFile('fee-receipt-card', 'jpg', 'Divine_Classes_Fee_Receipt')" class="px-3 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700 cursor-pointer">
                             <i class="fa-solid fa-image mr-1"></i> JPG
                         </button>
-                        <button type="button" onclick="downloadElementAsFile('fee-receipt-card', 'pdf', 'Divine_Classes_Fee_Receipt')" class="px-3.5 py-2 bg-rose-600 text-white rounded-xl text-xs font-semibold hover:bg-rose-700 cursor-pointer">
+                        <button type="button" onclick="downloadElementAsFile('fee-receipt-card', 'pdf', 'Divine_Classes_Fee_Receipt')" class="px-3 py-2 bg-rose-600 text-white rounded-xl text-xs font-semibold hover:bg-rose-700 cursor-pointer">
                             <i class="fa-solid fa-file-pdf mr-1"></i> PDF
                         </button>
-                        <button type="button" onclick="printFeeReceiptFromModal()" class="px-3.5 py-2 bg-slate-800 text-white rounded-xl text-xs font-semibold hover:bg-slate-900 cursor-pointer">
-                            <i class="fa-solid fa-print mr-1"></i> Print
+                        <button type="button" onclick="shareFeeReceipt()" class="px-3 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 cursor-pointer">
+                            <i class="fa-brands fa-whatsapp mr-1"></i> Share
                         </button>
-                        <button type="button" onclick="closeModal()" class="px-3.5 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-200 cursor-pointer">
+                        <button type="button" onclick="printFeeReceiptFromModal()" class="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs font-semibold hover:bg-slate-900 cursor-pointer" title="Print receipt">
+                            <i class="fa-solid fa-print"></i>
+                        </button>
+                        <button type="button" onclick="closeModal()" class="px-3 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-200 cursor-pointer">
                             Close
                         </button>
                     </div>
@@ -9440,6 +9443,69 @@ window.DIVINE_PAGE_BACKENDS = {
         fallbackDownloadBlob(blob, filename);
     }
 
+    function shareBlobToWhatsApp(blob, filename, text) {
+        if (!blob) {
+            showToast('Nothing ready to share.', 'error');
+            return;
+        }
+        const nativeBridge = (window.android && typeof window.android.shareFileToWhatsApp === 'function')
+            ? window.android
+            : ((window.androidBridge && typeof window.androidBridge.shareFileToWhatsApp === 'function') ? window.androidBridge : null);
+        if (nativeBridge) {
+            try {
+                const reader = new FileReader();
+                reader.onload = function () {
+                    try {
+                        nativeBridge.shareFileToWhatsApp(String(reader.result || ''), filename, blob.type || 'image/jpeg', text || '');
+                    } catch (err) {
+                        downloadBlob(blob, filename);
+                    }
+                };
+                reader.onerror = function () { downloadBlob(blob, filename); };
+                reader.readAsDataURL(blob);
+                return;
+            } catch (e) {}
+        }
+        if (typeof File === 'function' && navigator.share && navigator.canShare) {
+            try {
+                const file = new File([blob], filename, { type: blob.type || 'image/jpeg' });
+                if (navigator.canShare({ files: [file] })) {
+                    navigator.share({ files: [file], title: filename, text: text || '' }).catch(function (err) {
+                        if (err && err.name === 'AbortError') return;
+                        downloadBlob(blob, filename);
+                        showToast('Image downloaded. Attach it in WhatsApp to send.', 'info');
+                    });
+                    return;
+                }
+            } catch (e) {}
+        }
+        downloadBlob(blob, filename);
+        showToast('Image saved. Attach it in WhatsApp to send.', 'info');
+    }
+
+    async function shareFeeReceipt() {
+        const el = document.getElementById('fee-receipt-card');
+        if (!el) {
+            showToast('Fee receipt not ready. Reopen preview and try again.', 'warning');
+            return;
+        }
+        showToast('Preparing receipt image for WhatsApp...', 'info');
+        try {
+            const h2c = await ensureHtml2Canvas();
+            const canvas = await h2c(el, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                ignoreElements: node => node && node.classList && node.classList.contains('no-print')
+            });
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
+            if (!blob) throw new Error('Could not create receipt image.');
+            shareBlobToWhatsApp(blob, `Divine_Classes_Fee_Receipt_${new Date().toISOString().slice(0, 10)}.jpg`, 'Divine Classes Fee Receipt');
+        } catch (err) {
+            showToast('Could not share receipt: ' + ((err && err.message) || err), 'error');
+        }
+    }
+
     function fallbackDownloadBlob(blob, filename) {
         try {
             if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
@@ -9603,17 +9669,12 @@ window.DIVINE_PAGE_BACKENDS = {
 
     async function shareStudentIdCard() {
         try {
-            const output = await makeStudentIdCardFile('pdf');
-            const file = new File([output.blob], output.filename, { type: 'application/pdf' });
-            if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-                await navigator.share({ files: [file], title: 'Student ID Card', text: 'Divine Classes student ID card' });
-            } else {
-                downloadBlob(output.blob, output.filename);
-                showToast('ID card saved as PDF. Attach it in WhatsApp to send.', 'info');
-            }
+            const output = await makeStudentIdCardFile('jpg');
+            if (!output.blob) throw new Error('Could not create the ID card image.');
+            shareBlobToWhatsApp(output.blob, output.filename, 'Divine Classes Student ID Card');
         } catch (error) {
             if (error && error.name === 'AbortError') return;
-            showToast('Could not share directly. Download the PDF and attach it in WhatsApp.', 'warning');
+            showToast('Could not share directly. Download the JPG and attach it in WhatsApp.', 'warning');
         }
     }
 
@@ -9711,17 +9772,12 @@ window.DIVINE_PAGE_BACKENDS = {
 
     async function shareTeacherIdCard() {
         try {
-            const output = await makeTeacherIdCardFile('pdf');
-            const file = new File([output.blob], output.filename, { type: 'application/pdf' });
-            if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-                await navigator.share({ files: [file], title: 'Faculty ID Card', text: 'Divine Classes faculty ID card' });
-            } else {
-                downloadBlob(output.blob, output.filename);
-                showToast('Faculty ID card saved as PDF. Attach it in WhatsApp to send.', 'info');
-            }
+            const output = await makeTeacherIdCardFile('jpg');
+            if (!output.blob) throw new Error('Could not create the faculty ID card image.');
+            shareBlobToWhatsApp(output.blob, output.filename, 'Divine Classes Faculty ID Card');
         } catch (error) {
             if (error && error.name === 'AbortError') return;
-            showToast('Could not share directly. Download the PDF and attach it in WhatsApp.', 'warning');
+            showToast('Could not share directly. Download the JPG and attach it in WhatsApp.', 'warning');
         }
     }
 
@@ -11292,9 +11348,27 @@ window.DIVINE_PAGE_BACKENDS = {
         }
     }
 
-    function shareReportCardWhatsApp(studentId) {
+    async function shareReportCardWhatsApp(studentId) {
         const stu = state.students.find(s => s.id === studentId);
         if (!stu) return;
+        const card = document.getElementById('student-report-card-container');
+        const hasNativeShare = (window.android && typeof window.android.shareFileToWhatsApp === 'function') ||
+            (window.androidBridge && typeof window.androidBridge.shareFileToWhatsApp === 'function');
+        if (card && (hasNativeShare || isMobileWebView())) {
+            showToast('Preparing report card image for WhatsApp...', 'info');
+            try {
+                const h2c = await ensureHtml2Canvas();
+                const canvas = await h2c(card, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
+                const safeName = String(stu.name || 'Student').replace(/[^a-z0-9_-]+/gi, '_');
+                if (blob) {
+                    shareBlobToWhatsApp(blob, `Divine_Classes_Report_${safeName}.jpg`, `Divine Classes Performance Report — ${stu.name}`);
+                    return;
+                }
+            } catch (err) {
+                console.warn('Report card image share fallback:', err);
+            }
+        }
 
         const studentTests = (state.offlineTests || []).filter(t => t.marks && t.marks[studentId] !== undefined);
         const batch = (state.batches || []).find(b => b.id === stu.batchId);

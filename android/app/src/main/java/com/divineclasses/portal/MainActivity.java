@@ -1029,11 +1029,19 @@ public final class MainActivity extends ComponentActivity {
             if (base64Data == null || base64Data.trim().isEmpty()) {
                 return;
             }
-            new Thread(() -> saveAndOpenBase64File(base64Data, filename, mimeType)).start();
+            new Thread(() -> saveAndOpenBase64File(base64Data, filename, mimeType, false, null)).start();
+        }
+
+        @JavascriptInterface
+        public void shareFileToWhatsApp(String base64Data, String filename, String mimeType, String text) {
+            if (base64Data == null || base64Data.trim().isEmpty()) {
+                return;
+            }
+            new Thread(() -> saveAndOpenBase64File(base64Data, filename, mimeType, true, text)).start();
         }
     }
 
-    private void saveAndOpenBase64File(String rawBase64, String rawFilename, String rawMimeType) {
+    private void saveAndOpenBase64File(String rawBase64, String rawFilename, String rawMimeType, boolean shareToWhatsApp, String shareText) {
         try {
             String base64 = rawBase64;
             int commaIdx = base64.indexOf(',');
@@ -1090,13 +1098,49 @@ public final class MainActivity extends ComponentActivity {
             final String finalMime = mime;
             final String finalName = safeName;
             runOnUiThread(() -> {
-                Toast.makeText(this, "Saved to Downloads/Divine Classes/" + finalName, Toast.LENGTH_LONG).show();
-                if (finalUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    openOrShareSavedUri(finalUri, finalMime, finalName);
+                if (shareToWhatsApp && finalUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    shareSavedUriToWhatsApp(finalUri, finalMime, finalName, shareText);
+                } else {
+                    Toast.makeText(this, "Saved to Downloads/Divine Classes/" + finalName, Toast.LENGTH_LONG).show();
+                    if (finalUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        openOrShareSavedUri(finalUri, finalMime, finalName);
+                    }
                 }
             });
         } catch (Exception e) {
             runOnUiThread(() -> Toast.makeText(this, "Could not save file: " + e.getMessage(), Toast.LENGTH_LONG).show());
+        }
+    }
+
+    private void shareSavedUriToWhatsApp(Uri uri, String mimeType, String title, String text) {
+        String[] packages = new String[]{"com.whatsapp", "com.whatsapp.w4b"};
+        for (String pkg : packages) {
+            try {
+                Intent waIntent = new Intent(Intent.ACTION_SEND);
+                waIntent.setType(mimeType);
+                waIntent.setPackage(pkg);
+                waIntent.putExtra(Intent.EXTRA_STREAM, uri);
+                if (text != null && !text.trim().isEmpty()) {
+                    waIntent.putExtra(Intent.EXTRA_TEXT, text);
+                }
+                waIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(waIntent);
+                return;
+            } catch (ActivityNotFoundException ignored) {
+            } catch (Exception ignored) {
+            }
+        }
+        // Fallback to standard Share chooser if WhatsApp is not installed
+        try {
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType(mimeType);
+            shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
+            if (text != null && !text.trim().isEmpty()) {
+                shareIntent.putExtra(Intent.EXTRA_TEXT, text);
+            }
+            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(Intent.createChooser(shareIntent, "Share " + title));
+        } catch (Exception ignored) {
         }
     }
 
