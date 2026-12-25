@@ -5200,6 +5200,106 @@
         triggerSafePrint('teacher-id-card');
     }
 
+    async function createTeacherIdCardCanvas() {
+        const card = document.getElementById('teacher-id-card');
+        const teacherId = card && card.dataset.teacherId;
+        const tch = (state.teachers || []).find(item => String(item.id) === String(teacherId)) ||
+            (state.currentRole === 'teacher' ? getCurrentTeacher() : (state.teachers && state.teachers[0]));
+        if (!tch) throw new Error('This faculty ID card is not available.');
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 840; canvas.height = 1060;
+        const ctx = canvas.getContext('2d');
+        drawRoundedRect(ctx, 0, 0, 840, 1060, 46, '#ffffff');
+        const gradient = ctx.createLinearGradient(0, 0, 840, 200);
+        gradient.addColorStop(0, '#312e81'); gradient.addColorStop(1, '#6d28d9');
+        drawRoundedRect(ctx, 0, 0, 840, 220, 46, gradient);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 44px Arial'; ctx.textAlign = 'left';
+        ctx.fillText('DIVINE CLASSES', 235, 92);
+        ctx.font = '600 24px Arial'; ctx.fillStyle = '#e0e7ff'; ctx.fillText('FACULTY IDENTITY CARD', 237, 137);
+        const logo = await loadCanvasImage(COACHING_LOGO_BASE64);
+        if (logo) { drawRoundedRect(ctx, 54, 38, 138, 138, 28, '#ffffff'); ctx.drawImage(logo, 68, 52, 110, 110); }
+
+        const photo = await loadCanvasImage(tch.photo || '');
+        ctx.save(); ctx.beginPath(); ctx.arc(420, 365, 132, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+        ctx.fillStyle = '#eef2ff'; ctx.fillRect(288, 233, 264, 264);
+        if (photo) {
+            const side = Math.min(photo.naturalWidth, photo.naturalHeight);
+            ctx.drawImage(photo, (photo.naturalWidth - side) / 2, (photo.naturalHeight - side) / 2, side, side, 288, 233, 264, 264);
+        } else {
+            ctx.fillStyle = '#4f46e5'; ctx.font = 'bold 84px Arial'; ctx.textAlign = 'center';
+            const initials = String(tch.initials || String(tch.name || '?').split(/\s+/).map(part => part[0]).join('')).slice(0, 3).toUpperCase();
+            ctx.fillText(initials, 420, 395);
+        }
+        ctx.restore(); ctx.strokeStyle = '#4f46e5'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(420, 365, 132, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 43px Arial'; ctx.textAlign = 'center';
+        const name = String(tch.name || 'Faculty');
+        ctx.fillText(name.length > 28 ? name.slice(0, 26) + '…' : name, 420, 565);
+        ctx.fillStyle = '#4338ca'; ctx.font = 'bold 30px Arial';
+        ctx.fillText('FACULTY ID: ' + String(tch.id ? tch.id.toUpperCase() : 'TR-FACULTY'), 420, 615);
+
+        drawRoundedRect(ctx, 58, 665, 724, 305, 24, '#f8fafc');
+        ctx.textAlign = 'left';
+        const details = [
+            ['SUBJECT', tch.subject ? String(tch.subject) + ' Faculty' : '—'],
+            ['QUALIFICATION', tch.qualification || 'M.Sc., B.Ed.'],
+            ['EXPERIENCE', tch.experience || '5+ Years'],
+            ['EMAIL', tch.email || '—'],
+            ['INSTITUTE', 'Paschimpuri Pocket 2, Club Rd, New Delhi 110063']
+        ];
+        details.forEach((row, index) => {
+            const y = 716 + index * 52;
+            ctx.font = 'bold 18px Arial'; ctx.fillStyle = '#64748b'; ctx.fillText(row[0], 88, y);
+            ctx.font = '600 22px Arial'; ctx.fillStyle = '#1e293b';
+            const value = String(row[1]);
+            ctx.fillText(value.length > 44 ? value.slice(0, 42) + '…' : value, 270, y);
+        });
+
+        ctx.textAlign = 'center'; ctx.font = '600 17px Arial'; ctx.fillStyle = '#64748b';
+        ctx.fillText('This card is issued by Divine Classes. If found, please return to the institute.', 420, 1018);
+        return canvas;
+    }
+
+    async function makeTeacherIdCardFile(format) {
+        const canvas = await createTeacherIdCardCanvas();
+        const jpeg = canvas.toDataURL('image/jpeg', 0.94);
+        const card = document.getElementById('teacher-id-card');
+        const teacherId = card && card.dataset.teacherId;
+        const tch = (state.teachers || []).find(item => String(item.id) === String(teacherId)) || getCurrentTeacher();
+        const safeName = String((tch && tch.name) || 'Faculty').replace(/[^a-z0-9_-]+/gi, '_');
+        return format === 'pdf'
+            ? { blob: buildSingleImagePdf(jpeg, canvas.width, canvas.height), filename: `Divine_Classes_Faculty_ID_${safeName}.pdf` }
+            : { blob: await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94)), filename: `Divine_Classes_Faculty_ID_${safeName}.jpg` };
+    }
+
+    async function downloadTeacherIdCard(format) {
+        try {
+            const file = await makeTeacherIdCardFile(format);
+            if (!file.blob) throw new Error('Could not create the faculty ID card file.');
+            downloadBlob(file.blob, file.filename);
+            showToast(`Faculty ID card downloaded as ${format.toUpperCase()}.`, 'success');
+        } catch (error) {
+            showToast('Faculty ID card download failed: ' + (error.message || error), 'error');
+        }
+    }
+
+    async function shareTeacherIdCard() {
+        try {
+            const output = await makeTeacherIdCardFile('pdf');
+            const file = new File([output.blob], output.filename, { type: 'application/pdf' });
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: 'Faculty ID Card', text: 'Divine Classes faculty ID card' });
+            } else {
+                downloadBlob(output.blob, output.filename);
+                showToast('Faculty ID card saved as PDF. Attach it in WhatsApp to send.', 'info');
+            }
+        } catch (error) {
+            if (error && error.name === 'AbortError') return;
+            showToast('Could not share directly. Download the PDF and attach it in WhatsApp.', 'warning');
+        }
+    }
+
     function openTeacherIdCard(teacherId) {
         const tch = (state.teachers || []).find(t => String(t.id) === String(teacherId)) ||
             (state.currentRole === 'teacher' ? getCurrentTeacher() : (state.teachers && state.teachers[0]));
@@ -5209,7 +5309,7 @@
         }
 
         const cardHtml = `
-                <div id="teacher-id-card" class="teacher-id-card p-6 bg-white border-2 border-slate-300 rounded-2xl max-w-sm mx-auto text-slate-900 font-sans shadow-xl text-center">
+                <div id="teacher-id-card" data-teacher-id="${escapeAttr(tch.id || '')}" class="teacher-id-card p-6 bg-white border-2 border-slate-300 rounded-2xl max-w-sm mx-auto text-slate-900 font-sans shadow-xl text-center">
                     <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 rounded-2xl mb-5 flex items-center justify-center gap-3 shadow-sm">
                         <div class="w-14 h-14 rounded-xl bg-white p-1.5 border border-white/30 shrink-0 shadow-xs">
                             <img src="${COACHING_LOGO_BASE64}" alt="Divine Classes logo" class="w-full h-full object-contain">
@@ -5265,17 +5365,20 @@
                         <span class="font-bold text-slate-600">DIVINE CLASSES SEAL</span>
                     </div>
 
-                    <div class="mt-5 flex flex-wrap items-center justify-center gap-2 no-print">
-                        <button type="button" onclick="downloadElementAsFile('teacher-id-card', 'jpg', 'Divine_Classes_Faculty_ID_${escapeAttr(String(tch.name || 'Faculty').replace(/[^a-z0-9_-]+/gi, '_'))}')" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer">
-                            <i class="fa-solid fa-image"></i> JPG
+                    <div class="mt-5 flex justify-center gap-2 no-print">
+                        <button type="button" onclick="downloadTeacherIdCard('jpg')" class="px-3 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700 cursor-pointer">
+                            <i class="fa-solid fa-image mr-1"></i> JPG
                         </button>
-                        <button type="button" onclick="downloadElementAsFile('teacher-id-card', 'pdf', 'Divine_Classes_Faculty_ID_${escapeAttr(String(tch.name || 'Faculty').replace(/[^a-z0-9_-]+/gi, '_'))}')" class="px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer">
-                            <i class="fa-solid fa-file-pdf"></i> PDF
+                        <button type="button" onclick="downloadTeacherIdCard('pdf')" class="px-3 py-2 bg-rose-600 text-white rounded-xl text-xs font-semibold hover:bg-rose-700 cursor-pointer">
+                            <i class="fa-solid fa-file-pdf mr-1"></i> PDF
                         </button>
-                        <button type="button" onclick="printTeacherIdCard()" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer">
-                            <i class="fa-solid fa-print"></i> Print
+                        <button type="button" onclick="shareTeacherIdCard()" class="px-3 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 cursor-pointer">
+                            <i class="fa-brands fa-whatsapp mr-1"></i> Share
                         </button>
-                        <button type="button" onclick="closeModal()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer">
+                        <button type="button" onclick="printTeacherIdCard()" class="px-3 py-2 bg-slate-700 text-white rounded-xl text-xs font-semibold hover:bg-slate-800 cursor-pointer" title="Print Faculty ID card">
+                            <i class="fa-solid fa-print"></i>
+                        </button>
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold hover:bg-slate-200 cursor-pointer">
                             Close
                         </button>
                     </div>
