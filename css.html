@@ -772,32 +772,48 @@
     html.dark ::-webkit-scrollbar-thumb:hover {
         background: #475569;
     }
-    /* Print Styles for Report Card and Fee Receipts */
+    /* Print Styles for Report Card, ID Cards and Fee Receipts */
     @media print {
         @page {
             size: auto;
             margin: 12mm;
         }
-        body * {
-            visibility: hidden;
+        html, body {
+            height: auto !important;
+            overflow: visible !important;
+            background: #ffffff !important;
+        }
+        body > *:not(#printable-area) {
+            display: none !important;
         }
         #printable-area, #printable-area * {
-            visibility: visible;
+            visibility: visible !important;
         }
         #printable-area {
             display: block !important;
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            padding: 0;
-            background: white;
+            position: static !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
-        #printable-area .student-id-card {
+        #printable-area .student-id-card,
+        #printable-area .teacher-id-card {
             width: 3.375in;
             max-width: 100%;
             margin: 0 auto;
-            box-shadow: none;
+            box-shadow: none !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        #printable-area #fee-receipt-card {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            border: 1px solid #cbd5e1;
+            box-shadow: none !important;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
@@ -806,10 +822,11 @@
             max-width: 100%;
             margin: 0 auto;
             border: 1px solid #cbd5e1;
-            box-shadow: none;
+            box-shadow: none !important;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
+        #printable-area .no-print,
         .no-print {
             display: none !important;
         }

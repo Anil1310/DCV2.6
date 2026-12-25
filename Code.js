@@ -1877,6 +1877,17 @@ function apiSaveDailyAttendance(payload) {
     if (!payload || !isValidAttendanceDate_(payload.date)) {
       return { success: false, error: 'Select a valid attendance date.' };
     }
+    const tz = Session.getScriptTimeZone();
+    const todayDate = new Date();
+    const todayStr = Utilities.formatDate(todayDate, tz, 'yyyy-MM-dd');
+    const minDate = new Date(todayDate.getTime() - (7 * 24 * 60 * 60 * 1000));
+    const minDateStr = Utilities.formatDate(minDate, tz, 'yyyy-MM-dd');
+    if (payload.date > todayStr) {
+      return { success: false, error: 'Future dates are locked. You cannot save attendance ahead of today.' };
+    }
+    if (payload.date < minDateStr) {
+      return { success: false, error: 'Attendance can only be marked or edited for today and the past 7 days.' };
+    }
     if (!payload.batchId || typeof payload.batchId !== 'string') {
       return { success: false, error: 'Select a valid class batch.' };
     }

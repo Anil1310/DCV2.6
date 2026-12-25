@@ -238,7 +238,7 @@
                                 <input id="attendance-month" type="month" max="${escapeAttr(today.slice(0, 7))}" value="${escapeAttr(state.attendanceMonth)}" onchange="changeAttendanceMonth(this.value)" class="mt-1.5 block w-full rounded-xl border border-white/60 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 shadow-sm">
                             </label>
                             <label class="text-[11px] font-semibold text-indigo-100">Class date
-                                <input id="attendance-date" type="date" max="${escapeAttr(today)}" value="${escapeAttr(state.attendanceDate)}" onchange="changeAttendanceDate(this.value)" class="mt-1.5 block w-full rounded-xl border border-white/60 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 shadow-sm">
+                                <input id="attendance-date" type="date" min="${escapeAttr(getAttendanceMinIso())}" max="${escapeAttr(today)}" value="${escapeAttr(state.attendanceDate)}" onchange="changeAttendanceDate(this.value)" class="mt-1.5 block w-full rounded-xl border border-white/60 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 shadow-sm">
                             </label>
                         </div>
                     </div>
@@ -324,6 +324,18 @@
         return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
     }
 
+    function getAttendanceMinIso() {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() - 7);
+        return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+    }
+
+    function isAttendanceDateWithinWindow(date) {
+        if (!date) return false;
+        return date >= getAttendanceMinIso() && date <= getAttendanceTodayIso();
+    }
+
     function changeAttendanceMonth(month) {
         if (!/^\d{4}-\d{2}$/.test(month)) return;
         const today = getAttendanceTodayIso();
@@ -333,7 +345,9 @@
             month = maxMonth;
         }
         state.attendanceMonth = month;
-        state.attendanceDate = month === maxMonth ? today : (month + '-01');
+        const minDate = getAttendanceMinIso();
+        const defaultDate = month === maxMonth ? today : (month + '-01');
+        state.attendanceDate = defaultDate < minDate && month === minDate.slice(0, 7) ? minDate : defaultDate;
         state.attendanceLoadedMonth = '';
         renderMainContent();
     }
@@ -341,10 +355,19 @@
     function changeAttendanceDate(date) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
         const today = getAttendanceTodayIso();
+        const minDate = getAttendanceMinIso();
         if (date > today) {
             showToast('Future dates are locked. You cannot mark attendance ahead of today.', 'warning');
             state.attendanceDate = today;
             state.attendanceMonth = today.slice(0, 7);
+            renderMainContent();
+            return;
+        }
+        if (date < minDate) {
+            showToast('Attendance can only be marked or edited for today and the past 7 days.', 'warning');
+            state.attendanceDate = minDate;
+            state.attendanceMonth = minDate.slice(0, 7);
+            state.attendanceLoadedMonth = '';
             renderMainContent();
             return;
         }
@@ -638,6 +661,10 @@
             showToast('Future dates are locked. You cannot save attendance for a future date.', 'error');
             return;
         }
+        if (state.attendanceDate && state.attendanceDate < getAttendanceMinIso()) {
+            showToast('Attendance can only be marked or edited for today and the past 7 days.', 'error');
+            return;
+        }
         const selects = getAttendanceSelects(studentId);
         const saveButtons = getAttendanceSaveButtons(studentId);
         const editButtons = getAttendanceEditButtons(studentId);
@@ -700,6 +727,10 @@
         }
         if (state.attendanceDate && state.attendanceDate > getAttendanceTodayIso()) {
             showToast('Future dates are locked. You cannot save attendance for a future date.', 'error');
+            return;
+        }
+        if (state.attendanceDate && state.attendanceDate < getAttendanceMinIso()) {
+            showToast('Attendance can only be marked or edited for today and the past 7 days.', 'error');
             return;
         }
         const saveButton = document.querySelector('button[onclick="saveDailyAttendance()"]');
